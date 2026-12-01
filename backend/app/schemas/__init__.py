@@ -23,6 +23,7 @@ from app.schemas.environment import (
     EnvironmentRead,
     EnvironmentUpdate,
 )
+from app.schemas.eval_config import EvalConfigIn, EvalConfigOut, EvaluatorSpec
 from app.schemas.organization import (
     OrganizationCreate,
     OrganizationRead,
@@ -88,4 +89,8 @@ __all__ = [
     # DatasetVersion
     "DatasetVersionOut",
     "DatasetVersionDetail",
+    # EvalConfig
+    "EvaluatorSpec",
+    "EvalConfigIn",
+    "EvalConfigOut",
 ]
