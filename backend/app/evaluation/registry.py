@@ -65,6 +65,8 @@ _REGISTRY: dict[str, type[Evaluator]] = {
 To register a new evaluator, add one line here — no other file needs changing.
 """
 
+EVALUATORS: dict[str, type[Evaluator]] = _REGISTRY
+
 
 # ---------------------------------------------------------------------------
 # Factory
