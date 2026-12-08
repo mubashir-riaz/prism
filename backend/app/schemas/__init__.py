@@ -24,6 +24,7 @@ from app.schemas.environment import (
     EnvironmentUpdate,
 )
 from app.schemas.eval_config import EvalConfigIn, EvalConfigOut, EvaluatorSpec
+from app.schemas.eval_run import EvalResultOut, EvalRunDetail, EvalRunIn, EvalRunOut
 from app.schemas.organization import (
     OrganizationCreate,
     OrganizationRead,
@@ -93,4 +94,9 @@ __all__ = [
     "EvaluatorSpec",
     "EvalConfigIn",
     "EvalConfigOut",
+    # EvalRun
+    "EvalRunIn",
+    "EvalResultOut",
+    "EvalRunOut",
+    "EvalRunDetail",
 ]
