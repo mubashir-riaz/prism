@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str | None = None
     GEMINI_DEFAULT_MODEL: str = "gemini-2.0-flash"
 
+    # Evaluation pipeline
+    EVAL_CONCURRENCY: int = 5
+    EVAL_PER_ROW_TIMEOUT_SEC: int = 60
+
     @model_validator(mode="after")
     def validate_database_url(self) -> "Settings":
         if self.APP_ENV in ("staging", "prod"):
