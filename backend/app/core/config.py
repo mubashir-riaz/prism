@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     EVAL_CONCURRENCY: int = 5
     EVAL_PER_ROW_TIMEOUT_SEC: int = 60
 
+    # LLM-as-judge
+    JUDGE_MODEL: str = "gpt-4o-mini"
+    JUDGE_TEMPERATURE: float = 0.0
+
     @model_validator(mode="after")
     def validate_database_url(self) -> "Settings":
         if self.APP_ENV in ("staging", "prod"):
