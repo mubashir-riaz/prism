@@ -24,12 +24,14 @@ Public API
 """
 
 import asyncio
+import inspect
 from typing import Any
 
 from app.evaluation.base import Evaluator, Score
 from app.evaluation.heuristics.contains import ContainsEvaluator
 from app.evaluation.heuristics.exact_match import ExactMatchEvaluator
 from app.evaluation.heuristics.length_bounds import LengthBoundsEvaluator
+from app.evaluation.judge.evaluator import JudgeEvaluator
 
 
 # ---------------------------------------------------------------------------
@@ -59,6 +61,7 @@ _REGISTRY: dict[str, type[Evaluator]] = {
     "exact_match": ExactMatchEvaluator,
     "contains": ContainsEvaluator,
     "length_bounds": LengthBoundsEvaluator,
+    "judge": JudgeEvaluator,
 }
 """Map of evaluator name → class.
 
@@ -146,9 +149,34 @@ async def run_evaluators(
     """
     # Build all evaluators up front — unknown names fail fast here, before
     # any async work is started, so the caller gets a clean error.
-    evaluators: list[Evaluator] = [
-        build_evaluator(cfg["name"], cfg.get("params")) for cfg in configs
-    ]
+    # Forward both explicit `params` and any non-name/weight spec fields
+    # (e.g. `rubric` for `judge`) that the evaluator constructor accepts.
+    evaluators: list[Evaluator] = []
+    for cfg in configs:
+        name = cfg["name"]
+        if name not in _REGISTRY:
+            raise UnknownEvaluatorError(name)
+
+        merged_params: dict[str, Any] = {}
+        if cfg.get("params"):
+            merged_params.update(cfg["params"])
+
+        extra_fields = {
+            k: v
+            for k, v in cfg.items()
+            if k not in ("name", "weight", "params") and v is not None
+        }
+        if extra_fields:
+            sig = inspect.signature(_REGISTRY[name].__init__)
+            accepts_var_kw = any(
+                p.kind == inspect.Parameter.VAR_KEYWORD
+                for p in sig.parameters.values()
+            )
+            for k, v in extra_fields.items():
+                if accepts_var_kw or k in sig.parameters:
+                    merged_params.setdefault(k, v)
+
+        evaluators.append(build_evaluator(name, merged_params or None))
 
     scores = await asyncio.gather(
         *[

@@ -20,6 +20,8 @@ class EvaluatorSpec(BaseModel):
         Optional keyword arguments passed to the evaluator constructor.
     """
 
+    model_config = ConfigDict(extra="allow")
+
     name: str = Field(..., min_length=1)
     weight: float = Field(default=1.0, ge=0.0)
     params: dict[str, Any] | None = None
