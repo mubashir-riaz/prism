@@ -23,6 +23,14 @@ from app.schemas.environment import (
     EnvironmentRead,
     EnvironmentUpdate,
 )
+from app.schemas.eval_compare import (
+    CompareOut,
+    CostDelta,
+    EvaluatorDelta,
+    LatencyDelta,
+    RunSummary,
+    ScoreDelta,
+)
 from app.schemas.eval_config import EvalConfigIn, EvalConfigOut, EvaluatorSpec
 from app.schemas.eval_run import EvalResultOut, EvalRunDetail, EvalRunIn, EvalRunOut
 from app.schemas.organization import (
@@ -99,4 +107,11 @@ __all__ = [
     "EvalResultOut",
     "EvalRunOut",
     "EvalRunDetail",
+    # EvalCompare
+    "RunSummary",
+    "ScoreDelta",
+    "EvaluatorDelta",
+    "CostDelta",
+    "LatencyDelta",
+    "CompareOut",
 ]
