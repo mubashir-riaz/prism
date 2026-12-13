@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     JUDGE_MODEL: str = "gpt-4o-mini"
     JUDGE_TEMPERATURE: float = 0.0
 
+    # Regression detection
+    REGRESSION_SCORE_THRESHOLD: float = 0.05
+    REGRESSION_COST_PCT_THRESHOLD: float = 20.0
+    REGRESSION_LATENCY_PCT_THRESHOLD: float = 20.0
+
     @model_validator(mode="after")
     def validate_database_url(self) -> "Settings":
         if self.APP_ENV in ("staging", "prod"):
