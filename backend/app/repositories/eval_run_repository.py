@@ -119,6 +119,21 @@ class EvalRunRepository:
         result = await db.execute(stmt)
         return list(result.scalars().all())
 
+    async def list_all_results(
+        self,
+        db: AsyncSession,
+        *,
+        run_id: uuid.UUID,
+    ) -> list[EvalResult]:
+        """Return all EvalResults for a run ordered by row_index ascending."""
+        stmt = (
+            select(EvalResult)
+            .where(EvalResult.run_id == run_id)
+            .order_by(EvalResult.row_index.asc())
+        )
+        result = await db.execute(stmt)
+        return list(result.scalars().all())
+
     async def count_results(
         self,
         db: AsyncSession,
