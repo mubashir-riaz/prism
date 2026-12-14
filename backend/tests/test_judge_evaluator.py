@@ -222,3 +222,33 @@ async def test_registry_builds_judge_and_forwards_top_level_rubric(
     assert scores[0].name == "judge"
     assert scores[0].value == pytest.approx(1.0)
     assert custom_rubric in captured_prompts[0]
+
+
+@pytest.mark.asyncio
+async def test_judge_uses_gemini_provider_for_gemini_models(
+    initialized_cache,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from unittest.mock import patch
+
+    from app.integrations.llm.gemini_provider import GeminiProvider
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-gemini-key")
+    mock_complete = AsyncMock(
+        return_value=_llm_response(
+            '{"score": 5, "rationale": "accurate"}',
+            model="gemini-3.8-flash",
+        )
+    )
+    monkeypatch.setattr(GeminiProvider, "complete", mock_complete)
+
+    evaluator = JudgeEvaluator(model="gemini-3.8-flash")
+    with patch("app.integrations.llm.gemini_provider.genai.Client"):
+        score = await evaluator.score(input="2+2?", output="4", expected="4")
+
+    assert isinstance(evaluator._provider, GeminiProvider)
+    assert mock_complete.call_count == 1
+    assert mock_complete.call_args.kwargs["model"] == "gemini-3.8-flash"
+    assert mock_complete.call_args.kwargs["temperature"] == settings.JUDGE_TEMPERATURE
+    assert score.value == pytest.approx(1.0)
+    assert score.rationale == "[raw=5] accurate"

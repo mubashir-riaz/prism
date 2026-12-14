@@ -36,9 +36,9 @@ _SAMPLE_ROWS: list[dict] = [
     },
     {
         "provider": "google",
-        "model": "gemini-1.5-pro",
-        "input_price_per_1k": Decimal("0.003500"),
-        "output_price_per_1k": Decimal("0.010500"),
+        "model": "gemini-3.8-flash",
+        "input_price_per_1k": Decimal("0.001500"),
+        "output_price_per_1k": Decimal("0.007500"),
     },
     {
         "provider": "openai",
