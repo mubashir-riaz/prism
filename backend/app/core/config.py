@@ -32,7 +32,7 @@ class Settings(BaseSettings):
 
     # Gemini
     GEMINI_API_KEY: str | None = None
-    GEMINI_DEFAULT_MODEL: str = "gemini-2.0-flash"
+    GEMINI_DEFAULT_MODEL: str = "gemini-3.8-flash"
 
     # Evaluation pipeline
     EVAL_CONCURRENCY: int = 5
