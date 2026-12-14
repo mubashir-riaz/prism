@@ -32,6 +32,7 @@ load_dotenv(backend_dir / ".env")
 
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.core.judge_cache import init_judge_cache
 from app.db.session import async_session_factory
 from app.evaluation.judge.evaluator import JudgeEvaluator
@@ -59,7 +60,11 @@ API_KEY_NAME = "default-dev"
 DATASET_NAME = "sentiment-golden"
 CONFIG_NAME = "with-judge"
 FEATURE_NAME = "sentiment"
-MODEL_NAME = "gpt-4o-mini"
+MODEL_NAME = (
+    settings.GEMINI_DEFAULT_MODEL
+    if settings.LLM_PROVIDER == "gemini"
+    else settings.LLM_DEFAULT_MODEL
+)
 MAX_ROWS = 5
 
 WITH_JUDGE_EVALUATORS = [

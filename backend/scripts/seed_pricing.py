@@ -7,14 +7,18 @@ is safe to re-run at any time without duplicating data.
 Prices are in USD per 1,000 tokens (input / output).  Update the
 ``_PRICING_ROWS`` list when provider pricing changes.
 
-Included models (prices as of late 2024 / early 2025):
+Included models:
   OpenAI
-    gpt-4o              $0.0025 / $0.0100
-    gpt-4o-mini         $0.00015 / $0.0006
-    gpt-3.5-turbo       $0.0005 / $0.0015
+    gpt-4o                  $0.0025 / $0.0100
+    gpt-4o-mini             $0.00015 / $0.0006
+    gpt-3.5-turbo           $0.0005 / $0.0015
   Anthropic
-    claude-3-5-sonnet   $0.003 / $0.015
-    claude-3-haiku      $0.00025 / $0.00125
+    claude-3-5-sonnet       $0.003 / $0.015
+    claude-3-haiku          $0.00025 / $0.00125
+  Google
+    gemini-3.8-flash        $0.0015 / $0.0075
+    gemini-3.5-flash-lite   $0.0003 / $0.0025
+    gemini-4-hydrogen       $0.0015 / $0.0075
 
 Usage (from backend/ directory or container /app):
     python -m scripts.seed_pricing
@@ -47,12 +51,15 @@ from app.models.model_pricing import ModelPricing
 # ---------------------------------------------------------------------------
 
 _PRICING_ROWS: list[tuple[str, str, str, str]] = [
-    # provider,    model,                 input/1K,    output/1K
-    ("openai",     "gpt-4o",              "0.0025",    "0.0100"),
-    ("openai",     "gpt-4o-mini",         "0.00015",   "0.0006"),
-    ("openai",     "gpt-3.5-turbo",       "0.0005",    "0.0015"),
-    ("anthropic",  "claude-3-5-sonnet",   "0.003",     "0.015"),
-    ("anthropic",  "claude-3-haiku",      "0.00025",   "0.00125"),
+    # provider,    model,                    input/1K,    output/1K
+    ("openai",     "gpt-4o",                 "0.0025",    "0.0100"),
+    ("openai",     "gpt-4o-mini",            "0.00015",   "0.0006"),
+    ("openai",     "gpt-3.5-turbo",          "0.0005",    "0.0015"),
+    ("anthropic",  "claude-3-5-sonnet",      "0.003",     "0.015"),
+    ("anthropic",  "claude-3-haiku",         "0.00025",   "0.00125"),
+    ("google",     "gemini-3.8-flash",       "0.0015",    "0.0075"),
+    ("google",     "gemini-3.5-flash-lite",  "0.0003",    "0.0025"),
+    ("google",     "gemini-4-hydrogen",      "0.0015",    "0.0075"),
 ]
 
 

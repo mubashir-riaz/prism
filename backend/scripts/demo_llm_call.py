@@ -14,8 +14,8 @@ What it does:
 5. Prints the LLM output, token counts, latency, and the new trace ID.
 
 Exceptions are intentionally NOT swallowed:
-- Missing OPENAI_API_KEY → raises immediately with a clear message.
-- OpenAI network errors → propagate so the caller sees the real error.
+- Missing provider API key (OPENAI_API_KEY / GEMINI_API_KEY) → raises immediately with a clear message.
+- Provider network errors → propagate so the caller sees the real error.
 """
 
 from __future__ import annotations
@@ -67,14 +67,29 @@ _FALLBACK_KEY_NAME = "demo-auto-key"
 # Helpers
 # ---------------------------------------------------------------------------
 
+def _active_default_model() -> str:
+    """Return the configured default model for the active LLM_PROVIDER."""
+    if settings.LLM_PROVIDER == "gemini":
+        return settings.GEMINI_DEFAULT_MODEL
+    return settings.LLM_DEFAULT_MODEL
+
+
 def _check_api_key() -> None:
-    """Abort immediately if OPENAI_API_KEY is missing or empty."""
-    if not settings.OPENAI_API_KEY:
-        raise EnvironmentError(
-            "OPENAI_API_KEY is not set.\n"
-            "Add it to backend/.env:  OPENAI_API_KEY=sk-...\n"
-            "then re-run this script."
-        )
+    """Abort immediately if the active provider's API key is missing or empty."""
+    if settings.LLM_PROVIDER == "gemini":
+        if not settings.GEMINI_API_KEY:
+            raise EnvironmentError(
+                "GEMINI_API_KEY is not set.\n"
+                "Add it to backend/.env:  GEMINI_API_KEY=...\n"
+                "then re-run this script."
+            )
+    elif settings.LLM_PROVIDER == "openai":
+        if not settings.OPENAI_API_KEY:
+            raise EnvironmentError(
+                "OPENAI_API_KEY is not set.\n"
+                "Add it to backend/.env:  OPENAI_API_KEY=sk-...\n"
+                "then re-run this script."
+            )
 
 
 async def _resolve_demo_context(
@@ -184,8 +199,9 @@ async def main() -> None:
     print(f"\n{'=' * 60}")
     print(f"  Prism — Phase 3 LLM Demo")
     print(f"{'=' * 60}")
-    print(f"  Prompt : {prompt}")
-    print(f"  Model  : {settings.LLM_DEFAULT_MODEL} (default)")
+    print(f"  Prompt   : {prompt}")
+    print(f"  Provider : {settings.LLM_PROVIDER}")
+    print(f"  Model    : {_active_default_model()} (default)")
     print(f"{'=' * 60}\n")
 
     async with async_session_factory() as db:

@@ -33,6 +33,7 @@ load_dotenv(backend_dir / ".env")
 
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.db.session import async_session_factory
 from app.models.api_key import APIKey
 from app.models.dataset import Dataset
@@ -56,7 +57,11 @@ PROJECT_SLUG = "demo"
 API_KEY_NAME = "default-dev"
 DATASET_NAME = "sentiment-golden"
 CONFIG_NAME = "default"
-MODEL_NAME = "gpt-4o-mini"
+MODEL_NAME = (
+    settings.GEMINI_DEFAULT_MODEL
+    if settings.LLM_PROVIDER == "gemini"
+    else settings.LLM_DEFAULT_MODEL
+)
 FEATURE_NAME = "sentiment"
 MAX_ROWS = 5
 _PREVIEW_TRUNCATE_LEN = 80
