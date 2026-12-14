@@ -12,7 +12,7 @@ from app.evaluation.judge.prompt import DEFAULT_RUBRIC, build_judge_prompt
 from app.utils.hashing import sha256_hex
 
 if TYPE_CHECKING:
-    from app.integrations.llm.openai_provider import OpenAIProvider
+    from app.integrations.llm.base import LLMProvider
 
 
 class JudgeEvaluator(Evaluator):
@@ -36,14 +36,19 @@ class JudgeEvaluator(Evaluator):
         self.rubric = rubric
         # Read settings at construction time, not module import time.
         self.model = model or settings.JUDGE_MODEL
-        self._provider: OpenAIProvider | None = None
+        self._provider: LLMProvider | None = None
 
-    def _get_provider(self) -> OpenAIProvider:
-        """Lazily import and instantiate OpenAIProvider on first use."""
+    def _get_provider(self) -> LLMProvider:
+        """Lazily import and instantiate the LLM provider for ``self.model``."""
         if self._provider is None:
-            from app.integrations.llm.openai_provider import OpenAIProvider
+            if self.model.startswith("gemini"):
+                from app.integrations.llm.gemini_provider import GeminiProvider
 
-            self._provider = OpenAIProvider()
+                self._provider = GeminiProvider()
+            else:
+                from app.integrations.llm.openai_provider import OpenAIProvider
+
+                self._provider = OpenAIProvider()
         return self._provider
 
     def _cache_key(
