@@ -15,6 +15,10 @@ class LLMResponse:
 class LLMProvider(ABC):
     @abstractmethod
     async def complete(
-        self, prompt: str, *, model: str | None = None
+        self,
+        prompt: str,
+        *,
+        model: str | None = None,
+        temperature: float | None = None,
     ) -> LLMResponse:
         ...
