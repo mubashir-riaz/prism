@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import async_sessionmaker
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
@@ -10,6 +11,7 @@ from starlette.responses import Response
 from app.api.router import api_router
 from app.core.config import settings
 from app.core.constants import REQUEST_ID_HEADER
+from app.core.judge_cache import init_judge_cache
 from app.core.logging import (
     bind_request_id,
     clear_request_id,
@@ -46,6 +48,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 async def lifespan(app: FastAPI):
     # Startup
     configure_logging()
+    init_judge_cache(async_sessionmaker(engine, expire_on_commit=False))
     logger.info("prism starting")
     try:
         async with engine.connect() as conn:

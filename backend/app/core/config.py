@@ -25,6 +25,28 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     PASSWORD_MIN_LENGTH: int = 8
 
+    # LLM
+    OPENAI_API_KEY: str | None = None
+    LLM_DEFAULT_MODEL: str = "gpt-4o-mini"
+    LLM_PROVIDER: str = "openai"
+
+    # Gemini
+    GEMINI_API_KEY: str | None = None
+    GEMINI_DEFAULT_MODEL: str = "gemini-3.8-flash"
+
+    # Evaluation pipeline
+    EVAL_CONCURRENCY: int = 5
+    EVAL_PER_ROW_TIMEOUT_SEC: int = 60
+
+    # LLM-as-judge
+    JUDGE_MODEL: str = "gpt-4o-mini"
+    JUDGE_TEMPERATURE: float = 0.0
+
+    # Regression detection
+    REGRESSION_SCORE_THRESHOLD: float = 0.05
+    REGRESSION_COST_PCT_THRESHOLD: float = 20.0
+    REGRESSION_LATENCY_PCT_THRESHOLD: float = 20.0
+
     @model_validator(mode="after")
     def validate_database_url(self) -> "Settings":
         if self.APP_ENV in ("staging", "prod"):

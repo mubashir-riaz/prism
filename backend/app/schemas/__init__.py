@@ -16,16 +16,29 @@ from app.schemas.auth import (
     RegisterRequest,
     TokenResponse,
 )
+from app.schemas.dataset import DatasetIn, DatasetOut, DatasetRow
+from app.schemas.dataset_version import DatasetVersionDetail, DatasetVersionOut
 from app.schemas.environment import (
     EnvironmentCreate,
     EnvironmentRead,
     EnvironmentUpdate,
 )
+from app.schemas.eval_compare import (
+    CompareOut,
+    CostDelta,
+    EvaluatorDelta,
+    LatencyDelta,
+    RunSummary,
+    ScoreDelta,
+)
+from app.schemas.eval_config import EvalConfigIn, EvalConfigOut, EvaluatorSpec
+from app.schemas.eval_run import EvalResultOut, EvalRunDetail, EvalRunIn, EvalRunOut
 from app.schemas.organization import (
     OrganizationCreate,
     OrganizationRead,
     OrganizationUpdate,
 )
+from app.schemas.pricing import ModelPricingOut
 from app.schemas.project import (
     ProjectCreate,
     ProjectRead,
@@ -72,9 +85,33 @@ __all__ = [
     # Audit log
     "AuditLogCreate",
     "AuditLogRead",
+    # Pricing
+    "ModelPricingOut",
     # Trace
     "TraceIn",
     "TraceOut",
     "TraceCreated",
+    # Dataset
+    "DatasetRow",
+    "DatasetIn",
+    "DatasetOut",
+    # DatasetVersion
+    "DatasetVersionOut",
+    "DatasetVersionDetail",
+    # EvalConfig
+    "EvaluatorSpec",
+    "EvalConfigIn",
+    "EvalConfigOut",
+    # EvalRun
+    "EvalRunIn",
+    "EvalResultOut",
+    "EvalRunOut",
+    "EvalRunDetail",
+    # EvalCompare
+    "RunSummary",
+    "ScoreDelta",
+    "EvaluatorDelta",
+    "CostDelta",
+    "LatencyDelta",
+    "CompareOut",
 ]
-

@@ -1,5 +1,7 @@
 """Trace business logic service."""
 
+from datetime import datetime
+from decimal import Decimal
 from typing import Union
 import uuid
 
@@ -13,8 +15,10 @@ from app.models.project import Project
 from app.models.trace import Trace
 from app.models.user import User
 from app.repositories.trace_repository import TraceRepository
-from app.schemas.trace import TraceIn
+from app.schemas.trace import TraceIn, TraceListOut
 from app.services.audit_service import AuditService
+from app.services.cost_service import calculate_cost
+from app.utils.cursor import decode_cursor, encode_cursor
 
 
 class TraceService:
@@ -51,6 +55,14 @@ class TraceService:
         payload, but this comment and the explicit assignment below make the
         security boundary unambiguous for future readers.
 
+        Cost resolution
+        ---------------
+        When the caller supplies ``cost_usd`` it is used as-is (backward compat).
+        When ``cost_usd`` is omitted the service attempts to auto-compute it via
+        :func:`~app.services.cost_service.calculate_cost`.  If the model is not
+        in the ``model_pricing`` table the value is stored as ``NULL`` and a
+        warning is logged — no error is raised.
+
         An ``AuditAction.CREATE`` event is emitted upon successful persistence.
 
         Args:
@@ -84,6 +96,19 @@ class TraceService:
                 )
             organization_id = project.organization_id
 
+            # --- Resolve cost_usd ---
+            # Caller-supplied value takes priority (backward compatibility).
+            # When absent, attempt auto-computation from the model_pricing table.
+            # calculate_cost returns None for unknown models (logs a warning).
+            cost_usd: Decimal | None = payload.cost_usd
+            if cost_usd is None:
+                cost_usd = await calculate_cost(
+                    db=self._session,
+                    model=payload.model,
+                    prompt_tokens=payload.prompt_tokens,
+                    completion_tokens=payload.completion_tokens,
+                )
+
             # --- Build and persist the trace ---
             trace = await self.repo.create(
                 organization_id=organization_id,
@@ -99,7 +124,7 @@ class TraceService:
                 completion_tokens=payload.completion_tokens,
                 total_tokens=payload.total_tokens,
                 latency_ms=payload.latency_ms,
-                cost_usd=payload.cost_usd,
+                cost_usd=cost_usd,
                 prompt_version=payload.prompt_version,
                 metadata_json=payload.metadata_json,
             )
@@ -188,3 +213,72 @@ class TraceService:
             limit=limit,
             offset=offset,
         )
+
+    async def list_traces(
+        self,
+        db: AsyncSession,
+        *,
+        org_id: uuid.UUID,
+        model: str | None,
+        feature: str | None,
+        since: datetime | None,
+        until: datetime | None,
+        cursor: str | None,
+        limit: int,
+    ) -> TraceListOut:
+        """Return a cursor-paginated page of traces scoped to an organisation.
+
+        This method is the Phase-2 replacement for the offset-based
+        :meth:`list_traces_for_user`.  It delegates filtering and keyset
+        pagination entirely to :meth:`TraceRepository.list_traces` and handles
+        the cursor encode/decode boundary so the route layer stays thin.
+
+        Cursor contract
+        ---------------
+        * When ``cursor`` is ``None`` the first page (most-recent traces) is
+          returned.
+        * When ``cursor`` is a non-empty string it is decoded via
+          :func:`~app.utils.cursor.decode_cursor`.  ``InvalidCursorError`` is
+          intentionally **not** caught here — it bubbles up to the route handler
+          which translates it into an HTTP 400 response.
+        * When a next page exists, ``next_cursor`` is built from the last row
+          of the returned page via :func:`~app.utils.cursor.encode_cursor`.
+
+        Args:
+            db:      Async database session forwarded to the repository.
+            org_id:  Organisation scope — derived from the authenticated
+                     principal, never from the caller's query string.
+            model:   Optional exact-match filter on ``Trace.model``.
+            feature: Optional exact-match filter on ``Trace.feature``.
+            since:   Optional inclusive lower bound on ``Trace.created_at``.
+            until:   Optional inclusive upper bound on ``Trace.created_at``.
+            cursor:  Raw opaque cursor string from the query parameter, or
+                     ``None`` for the first page.
+            limit:   Maximum number of items in the returned page.
+
+        Returns:
+            :class:`~app.schemas.trace.TraceListOut` with the page of traces
+            and an optional ``next_cursor`` for the following page.
+        """
+        # Decode cursor string → (datetime, UUID) if provided.
+        # InvalidCursorError is intentionally not caught; the route turns it into HTTP 400.
+        decoded_cursor = decode_cursor(cursor) if cursor is not None else None
+
+        rows, has_next = await self.repo.list_traces(
+            db,
+            org_id=org_id,
+            model=model,
+            feature=feature,
+            since=since,
+            until=until,
+            cursor=decoded_cursor,
+            limit=limit,
+        )
+
+        # Build next_cursor from the tail of the returned page.
+        next_cursor: str | None = None
+        if has_next and rows:
+            last = rows[-1]
+            next_cursor = encode_cursor(last.created_at, last.id)
+
+        return TraceListOut(items=rows, next_cursor=next_cursor)
