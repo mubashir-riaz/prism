@@ -22,6 +22,7 @@ dependencies = [
     "pyjwt>=2.8.0",
     "argon2-cffi>=23.1.0",
     "email-validator>=2.1.0",
+    "python-multipart>=0.0.9",
     "openai>=1.0.0",
     "google-genai>=1.0.0",
 ]
@@ -40,6 +41,10 @@ dev = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+exclude = ["alembic*", "tests*", "scripts*"]
 
 [tool.ruff]
 line-length = 88
