@@ -43,7 +43,8 @@ export const ApiKeysPage: React.FC = () => {
     if (environmentId && !newEnvId) setNewEnvId(environmentId);
   }, [projectId, environmentId, queryProjectId, newProjectId, newEnvId]);
 
-  const canManage = user?.role === 'OWNER' || user?.role === 'ADMIN';
+  const normalizedRole = user?.role?.toLowerCase();
+  const canManage = normalizedRole === 'owner' || normalizedRole === 'admin';
 
   const loadKeys = useCallback(async () => {
     if (!user || !canManage || !queryProjectId.trim()) return;
