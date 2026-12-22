@@ -1,4 +1,4 @@
-export type UserRole = 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';
+export type UserRole = 'owner' | 'admin' | 'member' | 'viewer';
 
 export interface HealthResponse {
   status: string;

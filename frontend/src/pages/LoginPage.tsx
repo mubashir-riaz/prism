@@ -15,7 +15,7 @@ export const LoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [orgSlug, setOrgSlug] = useState('');
-  const [role, setRole] = useState<UserRole>('MEMBER');
+  const [role, setRole] = useState<UserRole>('member');
   const [apiKeyDraft, setApiKeyDraft] = useState(apiKey);
 
   const [submitting, setSubmitting] = useState(false);
@@ -207,10 +207,10 @@ export const LoginPage: React.FC = () => {
                   onChange={(e) => setRole(e.target.value as UserRole)}
                   className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 >
-                  <option value="OWNER">OWNER</option>
-                  <option value="ADMIN">ADMIN</option>
-                  <option value="MEMBER">MEMBER</option>
-                  <option value="VIEWER">VIEWER</option>
+                  <option value="owner">OWNER</option>
+                  <option value="admin">ADMIN</option>
+                  <option value="member">MEMBER</option>
+                  <option value="viewer">VIEWER</option>
                 </select>
               </div>
             )}
