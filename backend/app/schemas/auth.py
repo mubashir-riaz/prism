@@ -5,11 +5,25 @@ from __future__ import annotations
 import uuid
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from email_validator import EmailNotValidError, validate_email
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.config import settings
 from app.models.enums import UserRole
 from app.schemas.user import UserRead
+
+
+def _validate_email_address(value: str) -> str:
+    """Validate email syntax while allowing reserved dev/test TLDs (e.g. .test)."""
+    try:
+        info = validate_email(
+            value,
+            check_deliverability=False,
+            test_environment=True,
+        )
+        return info.normalized
+    except EmailNotValidError as exc:
+        raise ValueError(str(exc)) from exc
 
 
 # ---------------------------------------------------------------------------
@@ -20,7 +34,7 @@ from app.schemas.user import UserRead
 class RegisterRequest(BaseModel):
     """Payload for POST /auth/register."""
 
-    email: EmailStr = Field(..., description="User email address.")
+    email: str = Field(..., description="User email address.")
     password: str = Field(
         ...,
         min_length=8,  # hard lower-bound; the validator also checks settings value
@@ -38,6 +52,11 @@ class RegisterRequest(BaseModel):
         default=UserRole.MEMBER,
         description="Role the user will hold in the new organisation.",
     )
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_field(cls, v: str) -> str:
+        return _validate_email_address(v)
 
     @field_validator("password")
     @classmethod
@@ -58,12 +77,17 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     """Payload for POST /auth/login."""
 
-    email: EmailStr = Field(..., description="Registered email address.")
+    email: str = Field(..., description="Registered email address.")
     password: str = Field(..., description="Account password.")
     organization_slug: Optional[str] = Field(
         None,
         description="Optional organization slug to scope the login.",
     )
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_field(cls, v: str) -> str:
+        return _validate_email_address(v)
 
 
 # ---------------------------------------------------------------------------
