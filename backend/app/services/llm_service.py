@@ -35,6 +35,18 @@ class _SyntheticAPIKey:
         self.id = api_key_id
 
 
+def _infer_provider_name(model: str | None) -> str | None:
+    """Infer provider name from model prefix when caller does not pass provider_name."""
+    if not model:
+        return None
+    lower = model.lower()
+    if lower.startswith("gemini"):
+        return "gemini"
+    if lower.startswith(("gpt-", "o1", "o3", "o4")):
+        return "openai"
+    return None
+
+
 async def run_and_log(
     db: AsyncSession,
     *,
@@ -83,7 +95,8 @@ async def run_and_log(
         Any exception raised by the underlying LLM provider (e.g.
         ``openai.APIConnectionError``) — callers decide how to handle failures.
     """
-    provider = get_provider(provider_name)
+    resolved_provider = provider_name or _infer_provider_name(model)
+    provider = get_provider(resolved_provider)
 
     # --- LLM call — no try/except; failures bubble to the caller ---
     resp = await provider.complete(prompt, model=model)

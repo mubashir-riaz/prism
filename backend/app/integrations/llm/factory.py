@@ -6,7 +6,7 @@ from app.integrations.llm.gemini_provider import GeminiProvider
 from app.integrations.llm.openai_provider import OpenAIProvider
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=4)
 def get_provider(name: str | None = None) -> LLMProvider:
     """
     Return a cached LLMProvider instance for the given provider name.
