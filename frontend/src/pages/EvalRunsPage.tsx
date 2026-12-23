@@ -3,7 +3,16 @@ import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { ChevronRight, GitCompare, Play, RefreshCw } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import type { LayoutOutletContext } from '../components/Layout';
-import { Alert, ApiKeyGate, Badge, EmptyState, Modal, Spinner } from '../components/ui';
+import {
+  Alert,
+  ApiKeyGate,
+  Badge,
+  EmptyState,
+  Modal,
+  PageHeader,
+  Spinner,
+} from '../components/ui';
+import { useToast } from '../context/ToastContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import type {
   DatasetOut,
@@ -17,6 +26,7 @@ import { formatCost, formatDateTime, formatLatency, formatScore, shortId } from 
 export const EvalRunsPage: React.FC = () => {
   const navigate = useNavigate();
   const { openSettings } = useOutletContext<LayoutOutletContext>();
+  const { toast } = useToast();
   const { apiKey } = useWorkspace();
 
   const [runs, setRuns] = useState<EvalRunOut[]>([]);
@@ -34,9 +44,9 @@ export const EvalRunsPage: React.FC = () => {
   const [pricing, setPricing] = useState<ModelPricingOut[]>([]);
 
   const [feature, setFeature] = useState('sentiment-eval');
-  const [model, setModel] = useState('gpt-4o-mini');
+  const [model, setModel] = useState('gemini-4-hydrogen');
   const [promptVersion, setPromptVersion] = useState('v1');
-  const [maxRows, setMaxRows] = useState('10');
+  const [maxRows, setMaxRows] = useState('5');
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
 
@@ -74,9 +84,10 @@ export const EvalRunsPage: React.FC = () => {
         setEvalConfigId(cfgs[0].id);
       }
       if (ds.length > 0) {
-        const targetDs = selectedDatasetId && ds.some((d) => d.id === selectedDatasetId)
-          ? selectedDatasetId
-          : ds[0].id;
+        const targetDs =
+          selectedDatasetId && ds.some((d) => d.id === selectedDatasetId)
+            ? selectedDatasetId
+            : ds[0].id;
         setSelectedDatasetId(targetDs);
         const vers = await api.listDatasetVersions(targetDs);
         setVersions(vers);
@@ -120,6 +131,7 @@ export const EvalRunsPage: React.FC = () => {
         prompt_version: promptVersion.trim() || null,
         max_rows: maxRows.trim() ? Number(maxRows) : null,
       });
+      toast(`Evaluation run ${created.status}`, created.status === 'completed' ? 'success' : 'error');
       setStartOpen(false);
       await loadRuns();
       navigate(`/eval-runs/${created.id}`);
@@ -132,107 +144,108 @@ export const EvalRunsPage: React.FC = () => {
 
   if (!apiKey) {
     return (
-      <div className="space-y-4">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Evaluation Runs</h1>
-          <p className="text-sm text-slate-500">
-            Execute evaluation pipelines against golden datasets and inspect per-row scores.
-          </p>
-        </div>
-        <ApiKeyGate title="Configure X-API-Key to manage eval runs" onConfigure={openSettings} />
+      <div className="space-y-6">
+        <PageHeader
+          title="Evaluation Runs"
+          description="Execute models against your golden datasets and score every row automatically."
+        />
+        <ApiKeyGate title="Connect your API Key to run Evaluations" onConfigure={openSettings} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Evaluation Runs</h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            Run an LLM against a dataset version, score every row, and track aggregate quality,
-            cost, and latency.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {runs.length >= 2 && (
-            <Link
-              to={`/compare?run_a=${runs[1].id}&run_b=${runs[0].id}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+    <div className="space-y-6">
+      <PageHeader
+        title="Evaluation Runs"
+        description="Run any OpenAI or Gemini model against a dataset version, grade every answer, and track cost & latency."
+        badge={runs.length > 0 ? <Badge variant="default">{runs.length} runs</Badge> : undefined}
+        actions={
+          <>
+            {runs.length >= 2 && (
+              <Link
+                to={`/compare?run_a=${runs[1].id}&run_b=${runs[0].id}`}
+                className="prism-btn-secondary"
+              >
+                <GitCompare className="h-4 w-4 text-indigo-600" />
+                Compare Latest Two
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => void loadRuns()}
+              disabled={loading}
+              className="prism-btn-secondary"
             >
-              <GitCompare className="h-3.5 w-3.5" />
-              Compare Latest Two
-            </Link>
-          )}
-          <button
-            type="button"
-            onClick={() => void loadRuns()}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-          <button
-            type="button"
-            onClick={() => void openStartModal()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700"
-          >
-            <Play className="h-3.5 w-3.5" />
-            Start Eval Run
-          </button>
-        </div>
-      </div>
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={() => void openStartModal()}
+              className="prism-btn-primary"
+            >
+              <Play className="h-4 w-4" />
+              Start Eval Run
+            </button>
+          </>
+        }
+      />
 
       {error && <Alert type="error">{error}</Alert>}
 
       {loading ? (
-        <Spinner label="Loading eval runs…" />
+        <Spinner label="Loading evaluation runs…" />
       ) : runs.length === 0 ? (
         <EmptyState
           icon={<Play className="h-5 w-5" />}
           title="No evaluation runs yet"
-          description="Select a dataset version and eval config to execute your first evaluation run."
+          description="Pick a dataset version, choose an eval config, and run your model to get numeric quality scores."
           action={
             <button
               type="button"
               onClick={() => void openStartModal()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              className="prism-btn-primary"
             >
-              <Play className="h-3.5 w-3.5" />
-              Start Eval Run
+              <Play className="h-4 w-4" />
+              Start First Eval Run
             </button>
           }
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+        <div className="prism-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-              <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm">
+              <thead className="bg-slate-50/90 text-xs font-semibold text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Run / Created</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Feature &amp; Model</th>
-                  <th className="px-4 py-3 text-right">Rows / Errors</th>
-                  <th className="px-4 py-3 text-right">Aggregate Score</th>
-                  <th className="px-4 py-3 text-right">Total Cost</th>
-                  <th className="px-4 py-3 text-right">Total Latency</th>
-                  <th className="px-4 py-3" />
+                  <th className="px-5 py-3.5">Run &amp; Time</th>
+                  <th className="px-5 py-3.5">Status</th>
+                  <th className="px-5 py-3.5">Feature &amp; Model</th>
+                  <th className="px-5 py-3.5 text-right">Rows</th>
+                  <th className="px-5 py-3.5 text-right">Aggregate Score</th>
+                  <th className="px-5 py-3.5 text-right">Cost</th>
+                  <th className="px-5 py-3.5 text-right">Latency</th>
+                  <th className="px-4 py-3.5" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 tabular-nums">
                 {runs.map((r) => (
                   <tr
                     key={r.id}
                     onClick={() => navigate(`/eval-runs/${r.id}`)}
                     className="cursor-pointer transition hover:bg-indigo-50/40"
                   >
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <p className="font-mono font-semibold text-slate-900">{shortId(r.id, 10)}</p>
-                      <p className="text-[11px] text-slate-400">{formatDateTime(r.created_at)}</p>
+                    <td className="whitespace-nowrap px-5 py-3.5">
+                      <p className="font-mono text-xs font-semibold text-slate-900">
+                        {shortId(r.id, 10)}
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-400">
+                        {formatDateTime(r.created_at)}
+                      </p>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3">
+                    <td className="whitespace-nowrap px-5 py-3.5">
                       <Badge
+                        dot
                         variant={
                           r.status === 'completed'
                             ? 'success'
@@ -244,41 +257,47 @@ export const EvalRunsPage: React.FC = () => {
                         {r.status}
                       </Badge>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-slate-800">{r.feature}</span>
-                        {r.prompt_version && (
-                          <Badge variant="default">{r.prompt_version}</Badge>
-                        )}
+                    <td className="whitespace-nowrap px-5 py-3.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-slate-900">{r.feature}</span>
+                        {r.prompt_version && <Badge variant="default">{r.prompt_version}</Badge>}
                       </div>
-                      <p className="mt-0.5 font-mono text-[11px] text-slate-500">{r.model}</p>
+                      <p className="mt-0.5 font-mono text-xs text-slate-500">{r.model}</p>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-mono">
-                      <span className="text-slate-800">{r.row_count}</span>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs">
+                      <span className="font-semibold text-slate-800">{r.row_count}</span>
                       {r.error_count > 0 && (
-                        <span className="ml-1.5 text-rose-600">({r.error_count} err)</span>
+                        <span className="ml-1.5 font-semibold text-rose-600">
+                          ({r.error_count} err)
+                        </span>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                      <div className="inline-flex items-center gap-2.5">
+                        <div className="h-2 w-20 overflow-hidden rounded-full bg-slate-100">
                           <div
-                            className="h-full rounded-full bg-indigo-600"
+                            className={`h-full rounded-full ${
+                              (r.aggregate_score ?? 0) >= 0.8
+                                ? 'bg-emerald-500'
+                                : (r.aggregate_score ?? 0) >= 0.5
+                                  ? 'bg-indigo-500'
+                                  : 'bg-rose-500'
+                            }`}
                             style={{ width: `${Math.round((r.aggregate_score ?? 0) * 100)}%` }}
                           />
                         </div>
-                        <span className="font-mono font-bold text-slate-900">
+                        <span className="w-12 font-mono text-xs font-bold text-slate-900">
                           {formatScore(r.aggregate_score)}
                         </span>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-slate-700">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700">
                       {formatCost(r.total_cost_usd)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-slate-700">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700">
                       {formatLatency(r.total_latency_ms)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right text-slate-400">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right text-slate-400">
                       <ChevronRight className="inline h-4 w-4" />
                     </td>
                   </tr>
@@ -294,19 +313,19 @@ export const EvalRunsPage: React.FC = () => {
         open={startOpen}
         onClose={() => !starting && setStartOpen(false)}
         title="Start Evaluation Run"
-        subtitle="POST /v1/evals/runs — executes synchronously against the configured LLM provider (OpenAI / Gemini) and logs traces."
+        subtitle="Runs synchronously against the selected model and logs every call to Traces."
         maxWidthClass="max-w-xl"
       >
         <form onSubmit={handleStartRun} className="space-y-4">
           {startError && <Alert type="error">{startError}</Alert>}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Dataset</label>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">Dataset</label>
               <select
                 value={selectedDatasetId}
                 onChange={(e) => void handleDatasetChange(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                className="prism-select text-sm"
               >
                 {datasets.length === 0 && <option value="">No datasets available</option>}
                 {datasets.map((d) => (
@@ -317,14 +336,14 @@ export const EvalRunsPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                 Dataset Version *
               </label>
               <select
                 required
                 value={datasetVersionId}
                 onChange={(e) => setDatasetVersionId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                className="prism-select text-sm"
               >
                 {versions.length === 0 && <option value="">No versions uploaded</option>}
                 {versions.map((v) => (
@@ -337,12 +356,14 @@ export const EvalRunsPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Eval Config *</label>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Eval Config *
+            </label>
             <select
               required
               value={evalConfigId}
               onChange={(e) => setEvalConfigId(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+              className="prism-select text-sm"
             >
               {configs.length === 0 && <option value="">No eval configs available</option>}
               {configs.map((c) => (
@@ -353,28 +374,30 @@ export const EvalRunsPage: React.FC = () => {
             </select>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Feature *</label>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Feature Label *
+              </label>
               <input
                 type="text"
                 required
                 value={feature}
                 onChange={(e) => setFeature(e.target.value)}
                 placeholder="sentiment-eval"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="prism-input"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Model *</label>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">Model *</label>
               <input
                 type="text"
                 required
                 list="prism-model-options"
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
-                placeholder="gpt-4o-mini or gemini-3.8-flash"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none"
+                placeholder="gemini-4-hydrogen"
+                className="prism-input font-mono text-xs"
               />
               <datalist id="prism-model-options">
                 {pricing.map((p) => (
@@ -384,20 +407,22 @@ export const EvalRunsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Prompt Version</label>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Prompt Version
+              </label>
               <input
                 type="text"
                 value={promptVersion}
                 onChange={(e) => setPromptVersion(e.target.value)}
                 placeholder="v1"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none"
+                className="prism-input font-mono text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Max Rows (optional)
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Max Rows <span className="font-normal text-slate-400">(optional)</span>
               </label>
               <input
                 type="number"
@@ -406,30 +431,29 @@ export const EvalRunsPage: React.FC = () => {
                 value={maxRows}
                 onChange={(e) => setMaxRows(e.target.value)}
                 placeholder="All rows"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="prism-input font-mono text-xs"
               />
             </div>
           </div>
 
-          <Alert type="warning">
-            This endpoint executes LLM calls synchronously for up to <code>max_rows</code> rows.
-            Ensure your backend <code>.env</code> has a valid <code>OPENAI_API_KEY</code> or{' '}
-            <code>GEMINI_API_KEY</code> matching <code>LLM_PROVIDER</code>.
+          <Alert type="info">
+            Prism routes <code>gemini*</code> models to Gemini and <code>gpt-*</code> models to
+            OpenAI automatically using the API keys configured in <code>backend/.env</code>.
           </Alert>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
             <button
               type="button"
               disabled={starting}
               onClick={() => setStartOpen(false)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700"
+              className="prism-btn-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={starting || !datasetVersionId || !evalConfigId}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="prism-btn-primary"
             >
               {starting ? 'Running Evaluation…' : 'Execute Run'}
             </button>

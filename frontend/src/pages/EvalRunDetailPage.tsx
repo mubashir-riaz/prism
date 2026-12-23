@@ -6,7 +6,7 @@ import type { LayoutOutletContext } from '../components/Layout';
 import { Alert, ApiKeyGate, Badge, CopyButton, Spinner } from '../components/ui';
 import { useWorkspace } from '../context/WorkspaceContext';
 import type { EvalRunDetail } from '../types/api';
-import { formatCost, formatDateTime, formatLatency, formatScore } from '../utils/format';
+import { formatCost, formatDateTime, formatLatency, formatScore, shortId } from '../utils/format';
 
 export const EvalRunDetailPage: React.FC = () => {
   const { runId } = useParams<{ runId: string }>();
@@ -16,6 +16,7 @@ export const EvalRunDetailPage: React.FC = () => {
   const [detail, setDetail] = useState<EvalRunDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [rowFilter, setRowFilter] = useState<'all' | 'errors'>('all');
 
   useEffect(() => {
     if (!apiKey || !runId) return;
@@ -31,22 +32,25 @@ export const EvalRunDetailPage: React.FC = () => {
   }, [apiKey, runId]);
 
   if (!apiKey) {
-    return <ApiKeyGate title="Configure X-API-Key to view run details" onConfigure={openSettings} />;
+    return <ApiKeyGate title="Connect your API Key to view Run Detail" onConfigure={openSettings} />;
   }
 
+  const visibleRows = detail
+    ? rowFilter === 'errors'
+      ? detail.results_preview.filter((r) => Boolean(r.error))
+      : detail.results_preview
+    : [];
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Link
-            to="/eval-runs"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <Link to="/eval-runs" className="prism-btn-secondary py-2 text-xs">
+            <ArrowLeft className="h-4 w-4" />
+            All Runs
           </Link>
           <div>
-            <h1 className="text-lg font-bold text-slate-900">Evaluation Run Detail</h1>
+            <h1 className="text-xl font-bold text-slate-900">Evaluation Run Detail</h1>
             {runId && (
               <div className="mt-0.5 flex items-center gap-2">
                 <code className="text-xs text-slate-500">{runId}</code>
@@ -57,11 +61,8 @@ export const EvalRunDetailPage: React.FC = () => {
         </div>
 
         {detail && (
-          <Link
-            to={`/compare?run_a=${detail.id}`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-          >
-            <GitCompare className="h-3.5 w-3.5" />
+          <Link to={`/compare?run_a=${detail.id}`} className="prism-btn-primary">
+            <GitCompare className="h-4 w-4" />
             Compare Against Another Run
           </Link>
         )}
@@ -72,12 +73,13 @@ export const EvalRunDetailPage: React.FC = () => {
 
       {detail && (
         <>
-          {/* KPI Grid */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[11px] font-medium text-slate-500">Status</p>
-              <div className="mt-1.5">
+          {/* KPI Summary Strip */}
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="prism-card p-4">
+              <p className="text-xs font-medium text-slate-500">Status</p>
+              <div className="mt-2">
                 <Badge
+                  dot
                   variant={
                     detail.status === 'completed'
                       ? 'success'
@@ -90,56 +92,57 @@ export const EvalRunDetailPage: React.FC = () => {
                 </Badge>
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[11px] font-medium text-slate-500">Aggregate Score</p>
-              <p className="mt-1 text-xl font-bold text-indigo-700">
+            <div className="prism-card p-4">
+              <p className="text-xs font-medium text-slate-500">Aggregate Score</p>
+              <p className="mt-1.5 font-[var(--font-display)] text-2xl font-bold text-indigo-700 tabular-nums">
                 {formatScore(detail.aggregate_score)}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[11px] font-medium text-slate-500">Rows / Errors</p>
-              <p className="mt-1 font-mono text-base font-bold text-slate-900">
+            <div className="prism-card p-4">
+              <p className="text-xs font-medium text-slate-500">Rows / Errors</p>
+              <p className="mt-1.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
                 {detail.row_count}{' '}
                 <span className={detail.error_count > 0 ? 'text-rose-600' : 'text-slate-400'}>
                   / {detail.error_count}
                 </span>
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[11px] font-medium text-slate-500">Total Cost</p>
-              <p className="mt-1 font-mono text-base font-bold text-slate-900">
+            <div className="prism-card p-4">
+              <p className="text-xs font-medium text-slate-500">Total Cost</p>
+              <p className="mt-1.5 font-mono text-base font-bold text-slate-900 tabular-nums">
                 {formatCost(detail.total_cost_usd)}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[11px] font-medium text-slate-500">Total Latency</p>
-              <p className="mt-1 font-mono text-base font-bold text-slate-900">
+            <div className="prism-card p-4">
+              <p className="text-xs font-medium text-slate-500">Total Latency</p>
+              <p className="mt-1.5 font-mono text-base font-bold text-slate-900 tabular-nums">
                 {formatLatency(detail.total_latency_ms)}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[11px] font-medium text-slate-500">Model</p>
-              <p className="mt-1 truncate font-mono text-xs font-bold text-slate-900">
+            <div className="prism-card p-4">
+              <p className="text-xs font-medium text-slate-500">Model</p>
+              <p className="mt-1.5 truncate font-mono text-xs font-bold text-slate-900">
                 {detail.model}
               </p>
-              <p className="text-[11px] text-slate-400">
+              <p className="mt-0.5 truncate text-xs text-slate-400">
                 {detail.feature} {detail.prompt_version ? `· ${detail.prompt_version}` : ''}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+          <div className="prism-card flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3.5 text-xs text-slate-600">
             <span>
-              Created: <strong>{formatDateTime(detail.created_at)}</strong>
+              Created: <strong className="text-slate-900">{formatDateTime(detail.created_at)}</strong>
             </span>
             <span>
-              Completed: <strong>{formatDateTime(detail.completed_at)}</strong>
+              Completed:{' '}
+              <strong className="text-slate-900">{formatDateTime(detail.completed_at)}</strong>
             </span>
             <span>
-              Dataset Version: <code>{detail.dataset_version_id}</code>
+              Dataset Version: <code>{shortId(detail.dataset_version_id, 12)}</code>
             </span>
             <span>
-              Eval Config: <code>{detail.eval_config_id}</code>
+              Eval Config: <code>{shortId(detail.eval_config_id, 12)}</code>
             </span>
           </div>
 
@@ -150,89 +153,140 @@ export const EvalRunDetailPage: React.FC = () => {
             </Alert>
           )}
 
-          {/* Per-row results */}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-            <div className="border-b border-slate-200 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-600">
-              Per-Row Evaluation Results ({detail.results_preview.length})
+          {/* Per-Row Results */}
+          <div className="prism-card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-3.5">
+              <h2 className="text-xs font-bold tracking-wide text-slate-700 uppercase">
+                Per-Row Evaluation Results ({visibleRows.length})
+              </h2>
+              <div className="flex rounded-xl bg-slate-200/70 p-0.5 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setRowFilter('all')}
+                  className={`rounded-lg px-3 py-1 transition ${
+                    rowFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+                  }`}
+                >
+                  All ({detail.results_preview.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRowFilter('errors')}
+                  className={`rounded-lg px-3 py-1 transition ${
+                    rowFilter === 'errors' ? 'bg-white text-rose-700 shadow-2xs' : 'text-slate-600'
+                  }`}
+                >
+                  Errors ({detail.error_count})
+                </button>
+              </div>
             </div>
-            <div className="divide-y divide-slate-200">
-              {detail.results_preview.map((row) => (
-                <div key={row.row_index} className="space-y-3 p-5 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="default">Row #{row.row_index + 1}</Badge>
-                      {row.error ? (
-                        <Badge variant="danger">Error</Badge>
-                      ) : (
-                        <Badge
-                          variant={
-                            (row.row_score ?? 0) >= 0.8
-                              ? 'success'
-                              : (row.row_score ?? 0) >= 0.5
-                                ? 'warning'
-                                : 'danger'
-                          }
-                        >
-                          Score: {formatScore(row.row_score)}
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3 font-mono text-[11px] text-slate-500">
-                      <span>{formatCost(row.cost_usd)}</span>
-                      <span>{formatLatency(row.latency_ms)}</span>
-                    </div>
-                  </div>
 
-                  <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                      <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                        Input
-                      </p>
-                      <p className="whitespace-pre-wrap text-slate-800">{row.input}</p>
+            {visibleRows.length === 0 ? (
+              <p className="px-5 py-10 text-center text-sm text-slate-500">
+                No rows match this filter.
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-200/80">
+                {visibleRows.map((row) => (
+                  <div key={row.row_index} className="space-y-4 p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <Badge variant="default">Row #{row.row_index + 1}</Badge>
+                        {row.error ? (
+                          <Badge dot variant="danger">
+                            Error
+                          </Badge>
+                        ) : (
+                          <Badge
+                            dot
+                            variant={
+                              (row.row_score ?? 0) >= 0.8
+                                ? 'success'
+                                : (row.row_score ?? 0) >= 0.5
+                                  ? 'warning'
+                                  : 'danger'
+                            }
+                          >
+                            Score: {formatScore(row.row_score)}
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3 font-mono text-xs text-slate-500 tabular-nums">
+                        <span>{formatCost(row.cost_usd)}</span>
+                        <span>·</span>
+                        <span>{formatLatency(row.latency_ms)}</span>
+                      </div>
                     </div>
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-3">
-                      <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
-                        Expected
-                      </p>
-                      <p className="whitespace-pre-wrap font-mono text-emerald-950">
-                        {row.expected}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-slate-200 bg-white p-3">
-                      <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                        Actual Output
-                      </p>
-                      {row.error ? (
-                        <p className="whitespace-pre-wrap font-mono text-rose-700">{row.error}</p>
-                      ) : (
-                        <p className="whitespace-pre-wrap text-slate-900">{row.actual ?? '—'}</p>
-                      )}
-                    </div>
-                  </div>
 
-                  {row.scores.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {row.scores.map((s, idx) => (
-                        <div
-                          key={idx}
-                          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-semibold text-slate-800">{s.name}</span>
-                            <Badge variant={s.value >= 0.8 ? 'success' : s.value >= 0.5 ? 'warning' : 'danger'}>
-                              {s.value.toFixed(2)}
-                            </Badge>
+                    <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-3">
+                      <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
+                        <p className="mb-1.5 text-[11px] font-bold tracking-wide text-slate-500 uppercase">
+                          Input
+                        </p>
+                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
+                          {row.input}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4">
+                        <p className="mb-1.5 text-[11px] font-bold tracking-wide text-emerald-700 uppercase">
+                          Expected
+                        </p>
+                        <p className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-emerald-950">
+                          {row.expected}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200/80 bg-white p-4">
+                        <p className="mb-1.5 text-[11px] font-bold tracking-wide text-slate-500 uppercase">
+                          Actual Output
+                        </p>
+                        {row.error ? (
+                          <p className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-rose-700">
+                            {row.error}
+                          </p>
+                        ) : (
+                          <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-900">
+                            {row.actual ?? '—'}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {row.scores.length > 0 && (
+                      <div className="flex flex-wrap gap-2.5">
+                        {row.scores.map((s, idx) => (
+                          <div
+                            key={idx}
+                            className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2 text-xs"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono font-semibold text-slate-800">
+                                {s.name}
+                              </span>
+                              <Badge
+                                variant={
+                                  s.value >= 0.8
+                                    ? 'success'
+                                    : s.value >= 0.5
+                                      ? 'warning'
+                                      : 'danger'
+                                }
+                              >
+                                {s.value.toFixed(2)}
+                              </Badge>
+                            </div>
+                            {s.rationale && (
+                              <p className="mt-1.5 max-w-xl leading-relaxed text-slate-600">
+                                {s.rationale}
+                              </p>
+                            )}
                           </div>
-                          {s.rationale && (
-                            <p className="mt-1 max-w-lg text-[11px] text-slate-600">{s.rationale}</p>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </>
       )}
