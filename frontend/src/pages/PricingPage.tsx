@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Calculator, DollarSign, Search } from 'lucide-react';
 import { api, ApiError } from '../api/client';
-import { Alert, Badge, EmptyState, Spinner } from '../components/ui';
+import { Alert, Badge, EmptyState, PageHeader, Spinner } from '../components/ui';
 import type { ModelPricingOut } from '../types/api';
 import { formatCost } from '../utils/format';
 
@@ -13,10 +13,9 @@ export const PricingPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [providerFilter, setProviderFilter] = useState('all');
 
-  // Cost estimator state
   const [calcModel, setCalcModel] = useState('');
-  const [calcPromptTokens, setCalcPromptTokens] = useState(1000);
-  const [calcCompletionTokens, setCalcCompletionTokens] = useState(500);
+  const [calcPromptTokens, setCalcPromptTokens] = useState(10000);
+  const [calcCompletionTokens, setCalcCompletionTokens] = useState(2500);
 
   useEffect(() => {
     setLoading(true);
@@ -62,30 +61,57 @@ export const PricingPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">Model Pricing Catalogue</h1>
-        <p className="mt-0.5 text-sm text-slate-500">
-          Public reference pricing (<code>GET /v1/pricing</code>) used by CostService for trace and
-          evaluation cost calculations.
-        </p>
-      </div>
+      <PageHeader
+        title="Model Pricing"
+        description="Reference token rates used automatically by Prism to calculate trace and evaluation spend."
+        badge={<Badge variant="default">{rows.length} models</Badge>}
+      />
 
       {error && <Alert type="error">{error}</Alert>}
 
       {/* Interactive Cost Estimator */}
       {rows.length > 0 && (
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
-          <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <Calculator className="h-4 w-4 text-indigo-600" />
-            <span>Cost Estimator</span>
+        <div className="prism-card p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <Calculator className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Cost Estimator</h2>
+                <p className="text-xs text-slate-500">
+                  Estimate spend before switching models or running large datasets
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {[
+                { label: '1K / 500', p: 1000, c: 500 },
+                { label: '10K / 2.5K', p: 10000, c: 2500 },
+                { label: '100K / 25K', p: 100000, c: 25000 },
+              ].map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    setCalcPromptTokens(preset.p);
+                    setCalcCompletionTokens(preset.c);
+                  }}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
           </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-slate-600">Model</label>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">Model</label>
               <select
                 value={calcModel}
                 onChange={(e) => setCalcModel(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs focus:border-indigo-500 focus:outline-none"
+                className="prism-select font-mono text-xs"
               >
                 {rows.map((r) => (
                   <option key={`${r.provider}/${r.model}`} value={`${r.provider}/${r.model}`}>
@@ -95,36 +121,48 @@ export const PricingPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600">Prompt Tokens</label>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Prompt Tokens
+              </label>
               <input
                 type="number"
                 min={0}
                 value={calcPromptTokens}
                 onChange={(e) => setCalcPromptTokens(Math.max(0, Number(e.target.value) || 0))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs focus:border-indigo-500 focus:outline-none"
+                className="prism-input font-mono text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600">Completion Tokens</label>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Completion Tokens
+              </label>
               <input
                 type="number"
                 min={0}
                 value={calcCompletionTokens}
                 onChange={(e) => setCalcCompletionTokens(Math.max(0, Number(e.target.value) || 0))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs focus:border-indigo-500 focus:outline-none"
+                className="prism-input font-mono text-xs"
               />
             </div>
           </div>
+
           {estimatedCost && (
-            <div className="mt-4 flex flex-wrap items-center gap-6 rounded-lg bg-slate-50 px-4 py-3 text-xs">
-              <span>
-                Input: <strong className="font-mono">{formatCost(estimatedCost.inCost)}</strong>
+            <div className="mt-5 flex flex-wrap items-center gap-6 rounded-xl border border-indigo-100 bg-indigo-50/50 px-5 py-3.5 text-sm tabular-nums">
+              <span className="text-slate-600">
+                Input:{' '}
+                <strong className="font-mono text-slate-900">
+                  {formatCost(estimatedCost.inCost)}
+                </strong>
               </span>
-              <span>
-                Output: <strong className="font-mono">{formatCost(estimatedCost.outCost)}</strong>
+              <span className="text-slate-600">
+                Output:{' '}
+                <strong className="font-mono text-slate-900">
+                  {formatCost(estimatedCost.outCost)}
+                </strong>
               </span>
-              <span className="ml-auto text-sm font-bold text-indigo-700">
-                Total: <span className="font-mono">{formatCost(estimatedCost.total)}</span>
+              <span className="ml-auto text-base font-bold text-indigo-700">
+                Estimated Total:{' '}
+                <span className="font-mono">{formatCost(estimatedCost.total)}</span>
               </span>
             </div>
           )}
@@ -133,23 +171,23 @@ export const PricingPage: React.FC = () => {
 
       {/* Search & Provider Filter */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+        <div className="relative min-w-[240px] flex-1">
+          <Search className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search models or providers…"
-            className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-xs focus:border-indigo-500 focus:outline-none"
+            className="prism-input pl-10"
           />
         </div>
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
             onClick={() => setProviderFilter('all')}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+            className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
               providerFilter === 'all'
-                ? 'bg-slate-900 text-white'
+                ? 'bg-slate-900 text-white shadow-2xs'
                 : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
             }`}
           >
@@ -160,9 +198,9 @@ export const PricingPage: React.FC = () => {
               key={p}
               type="button"
               onClick={() => setProviderFilter(p)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition ${
+              className={`rounded-xl px-3.5 py-2 text-xs font-semibold capitalize transition ${
                 providerFilter === p
-                  ? 'bg-slate-900 text-white'
+                  ? 'bg-slate-900 text-white shadow-2xs'
                   : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -178,54 +216,58 @@ export const PricingPage: React.FC = () => {
         <EmptyState
           icon={<DollarSign className="h-5 w-5" />}
           title="No pricing rows found"
-          description="Run `python -m scripts.seed_pricing` in backend/ to populate OpenAI, Anthropic, and Google Gemini pricing."
+          description="Seed the pricing catalogue with `python -m scripts.seed_pricing` to populate OpenAI, Anthropic, and Google rates."
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-5 py-3">Provider</th>
-                <th className="px-5 py-3">Model</th>
-                <th className="px-5 py-3 text-right">Input / 1K tokens</th>
-                <th className="px-5 py-3 text-right">Output / 1K tokens</th>
-                <th className="px-5 py-3 text-right">Input / 1M</th>
-                <th className="px-5 py-3 text-right">Output / 1M</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filtered.map((r) => (
-                <tr key={`${r.provider}-${r.model}`} className="hover:bg-slate-50/70">
-                  <td className="px-5 py-3">
-                    <Badge
-                      variant={
-                        r.provider === 'openai'
-                          ? 'success'
-                          : r.provider === 'google'
-                            ? 'info'
-                            : 'purple'
-                      }
-                    >
-                      {r.provider}
-                    </Badge>
-                  </td>
-                  <td className="px-5 py-3 font-mono font-semibold text-slate-900">{r.model}</td>
-                  <td className="px-5 py-3 text-right font-mono text-slate-700">
-                    ${Number(r.input_price_per_1k).toFixed(6)}
-                  </td>
-                  <td className="px-5 py-3 text-right font-mono text-slate-700">
-                    ${Number(r.output_price_per_1k).toFixed(6)}
-                  </td>
-                  <td className="px-5 py-3 text-right font-mono text-slate-500">
-                    ${(Number(r.input_price_per_1k) * 1000).toFixed(2)}
-                  </td>
-                  <td className="px-5 py-3 text-right font-mono text-slate-500">
-                    ${(Number(r.output_price_per_1k) * 1000).toFixed(2)}
-                  </td>
+        <div className="prism-card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm">
+              <thead className="bg-slate-50/90 text-xs font-semibold text-slate-500">
+                <tr>
+                  <th className="px-5 py-3.5">Provider</th>
+                  <th className="px-5 py-3.5">Model</th>
+                  <th className="px-5 py-3.5 text-right">Input / 1K</th>
+                  <th className="px-5 py-3.5 text-right">Output / 1K</th>
+                  <th className="px-5 py-3.5 text-right">Input / 1M</th>
+                  <th className="px-5 py-3.5 text-right">Output / 1M</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100 tabular-nums">
+                {filtered.map((r) => (
+                  <tr key={`${r.provider}-${r.model}`} className="transition hover:bg-slate-50/80">
+                    <td className="px-5 py-3.5">
+                      <Badge
+                        variant={
+                          r.provider === 'openai'
+                            ? 'success'
+                            : r.provider === 'google'
+                              ? 'info'
+                              : 'purple'
+                        }
+                      >
+                        {r.provider}
+                      </Badge>
+                    </td>
+                    <td className="px-5 py-3.5 font-mono text-xs font-semibold text-slate-900">
+                      {r.model}
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-xs text-slate-700">
+                      ${Number(r.input_price_per_1k).toFixed(6)}
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-xs text-slate-700">
+                      ${Number(r.output_price_per_1k).toFixed(6)}
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-xs text-slate-500">
+                      ${(Number(r.input_price_per_1k) * 1000).toFixed(2)}
+                    </td>
+                    <td className="px-5 py-3.5 text-right font-mono text-xs text-slate-500">
+                      ${(Number(r.output_price_per_1k) * 1000).toFixed(2)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
