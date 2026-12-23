@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { KeyRound, LogIn, Sparkles, UserPlus } from 'lucide-react';
+import { KeyRound, LogIn, UserPlus, Wand2 } from 'lucide-react';
 import { ApiError } from '../api/client';
+import { PrismLogo } from '../components/PrismLogo';
 import { Alert } from '../components/ui';
+import { useToast } from '../context/ToastContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import type { UserRole } from '../types/api';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const { user, apiKey, login, register, setApiKey } = useWorkspace();
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -28,6 +31,7 @@ export const LoginPage: React.FC = () => {
     setPassword('password');
     setOrgSlug('acme');
     setError(null);
+    toast('Filled seeded dev credentials (owner@acme.test)', 'info');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -38,7 +42,7 @@ export const LoginPage: React.FC = () => {
 
     try {
       if (mode === 'login') {
-        await login({
+        const me = await login({
           email: email.trim(),
           password,
           organization_slug: orgSlug.trim() || undefined,
@@ -46,6 +50,7 @@ export const LoginPage: React.FC = () => {
         if (apiKeyDraft.trim()) {
           setApiKey(apiKeyDraft.trim());
         }
+        toast(`Signed in as ${me.email}`, 'success');
         navigate('/');
       } else {
         const created = await register({
@@ -55,9 +60,8 @@ export const LoginPage: React.FC = () => {
           organization_slug: orgSlug.trim(),
           role,
         });
-        setSuccess(
-          `Account created for ${created.email} (${created.role}). You can now sign in.`,
-        );
+        setSuccess(`Account created for ${created.email}. You can sign in now.`);
+        toast('Account registered successfully', 'success');
         setMode('login');
       }
     } catch (err) {
@@ -68,44 +72,46 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-lg py-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
-              <Sparkles className="h-4 w-4" />
-            </div>
+    <div className="mx-auto max-w-md py-6">
+      <div className="prism-card overflow-hidden p-7 shadow-md shadow-slate-200/60">
+        <div className="mb-6 flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <PrismLogo size={42} className="drop-shadow-xs" />
             <div>
-              <h1 className="text-lg font-bold text-slate-900">
-                {mode === 'login' ? 'Sign in to Prism' : 'Register Account'}
+              <h1 className="text-xl font-bold text-slate-900">
+                {mode === 'login' ? 'Sign in to Prism' : 'Create an account'}
               </h1>
-              <p className="text-xs text-slate-500">
-                JWT authentication for profile, trace lookup &amp; API key management
+              <p className="mt-0.5 text-xs text-slate-500">
+                Access your organization workspace &amp; API keys
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={fillDevSeed}
-            className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+            title="Auto-fill owner@acme.test / password / acme"
           >
-            Fill Dev Seed
+            <Wand2 className="h-3.5 w-3.5" />
+            Dev Seed
           </button>
         </div>
 
-        {/* Mode tabs */}
-        <div className="mb-5 grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-xs font-medium">
+        {/* Mode Switcher */}
+        <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-medium">
           <button
             type="button"
             onClick={() => {
               setMode('login');
               setError(null);
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-md py-2 transition ${
-              mode === 'login' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+            className={`flex items-center justify-center gap-2 rounded-lg py-2 transition ${
+              mode === 'login'
+                ? 'bg-white font-semibold text-slate-900 shadow-2xs'
+                : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            <LogIn className="h-3.5 w-3.5" />
+            <LogIn className="h-4 w-4" />
             Sign In
           </button>
           <button
@@ -114,11 +120,13 @@ export const LoginPage: React.FC = () => {
               setMode('register');
               setError(null);
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-md py-2 transition ${
-              mode === 'register' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+            className={`flex items-center justify-center gap-2 rounded-lg py-2 transition ${
+              mode === 'register'
+                ? 'bg-white font-semibold text-slate-900 shadow-2xs'
+                : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            <UserPlus className="h-3.5 w-3.5" />
+            <UserPlus className="h-4 w-4" />
             Register
           </button>
         </div>
@@ -126,7 +134,7 @@ export const LoginPage: React.FC = () => {
         {user && (
           <div className="mb-4">
             <Alert type="info">
-              Currently signed in as <strong>{user.email}</strong> ({user.role}).
+              Signed in as <strong>{user.email}</strong> ({user.role}).
             </Alert>
           </div>
         )}
@@ -145,49 +153,54 @@ export const LoginPage: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Email</label>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Email address
+            </label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="owner@acme.test"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="prism-input"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Password</label>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">Password</label>
             <input
               type="password"
               required
               minLength={mode === 'register' ? 8 : 1}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={mode === 'register' ? 'At least 8 characters' : '••••••••'}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              placeholder={mode === 'register' ? 'Minimum 8 characters' : 'Enter your password'}
+              className="prism-input"
             />
           </div>
 
           {mode === 'register' && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Full Name (optional)
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Full name <span className="font-normal text-slate-400">(optional)</span>
               </label>
               <input
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Jane Doe"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="prism-input"
               />
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div className={mode === 'login' ? 'sm:col-span-2' : ''}>
-              <label className="block text-xs font-semibold text-slate-700">
-                Organization Slug {mode === 'login' ? '(optional)' : '(existing org)'}
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Organization slug{' '}
+                <span className="font-normal text-slate-400">
+                  {mode === 'login' ? '(optional)' : '(required)'}
+                </span>
               </label>
               <input
                 type="text"
@@ -195,22 +208,22 @@ export const LoginPage: React.FC = () => {
                 value={orgSlug}
                 onChange={(e) => setOrgSlug(e.target.value)}
                 placeholder="acme"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="prism-input"
               />
             </div>
 
             {mode === 'register' && (
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Role</label>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">Role</label>
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value as UserRole)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="prism-select"
                 >
-                  <option value="owner">OWNER</option>
-                  <option value="admin">ADMIN</option>
-                  <option value="member">MEMBER</option>
-                  <option value="viewer">VIEWER</option>
+                  <option value="owner">Owner</option>
+                  <option value="admin">Admin</option>
+                  <option value="member">Member</option>
+                  <option value="viewer">Viewer</option>
                 </select>
               </div>
             )}
@@ -218,32 +231,28 @@ export const LoginPage: React.FC = () => {
 
           {mode === 'login' && (
             <div className="border-t border-slate-100 pt-4">
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                 <KeyRound className="h-3.5 w-3.5 text-indigo-500" />
-                Active X-API-Key (optional — can also set later)
+                Project API Key <span className="font-normal text-slate-400">(optional)</span>
               </label>
               <input
                 type="password"
                 value={apiKeyDraft}
                 onChange={(e) => setApiKeyDraft(e.target.value)}
                 placeholder="prism_dev_..."
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="prism-input font-mono text-xs"
               />
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-60"
-          >
+          <button type="submit" disabled={submitting} className="prism-btn-primary mt-2 w-full py-3">
             {submitting
               ? mode === 'login'
                 ? 'Signing in…'
                 : 'Creating account…'
               : mode === 'login'
                 ? 'Sign In'
-                : 'Register'}
+                : 'Create Account'}
           </button>
         </form>
       </div>

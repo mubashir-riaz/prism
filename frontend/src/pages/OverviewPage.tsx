@@ -3,6 +3,8 @@ import { Link, useOutletContext } from 'react-router-dom';
 import {
   Activity,
   ArrowRight,
+  CheckCircle2,
+  Circle,
   Clock,
   Coins,
   Database,
@@ -15,7 +17,7 @@ import {
 } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import type { LayoutOutletContext } from '../components/Layout';
-import { Alert, Badge, Spinner } from '../components/ui';
+import { Alert, Badge, PageHeader, Spinner } from '../components/ui';
 import { useWorkspace } from '../context/WorkspaceContext';
 import type { DatasetOut, EvalConfigOut, EvalRunOut, ModelPricingOut, TraceOut } from '../types/api';
 import { formatCost, formatDateTime, formatLatency, formatScore } from '../utils/format';
@@ -90,57 +92,89 @@ export const OverviewPage: React.FC = () => {
     : null;
   const latestRun = runs[0] ?? null;
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Overview</h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            Real-time observability, golden datasets, and LLM evaluation pipelines.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void loadData()}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
-      </div>
+  const setupComplete = Boolean(user && apiKey);
 
-      {/* Connection Setup Checklist Banner */}
-      {(!apiKey || !user) && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-indigo-950">Connect your Prism workspace</p>
-              <p className="text-xs text-indigo-800">
-                Prism separates machine auth (<code>X-API-Key</code> for traces, datasets, evals)
-                and human auth (<code>Bearer JWT</code> for user profile &amp; API key management).
+  return (
+    <div className="space-y-7">
+      <PageHeader
+        title={user ? `Welcome back, ${user.full_name || user.email.split('@')[0]}` : 'Overview'}
+        description="Monitor LLM prompts, costs, and latency — then test and compare models before shipping changes."
+        actions={
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            disabled={loading}
+            className="prism-btn-secondary"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+        }
+      />
+
+      {/* Guided Getting Started Stepper (shown when not fully connected) */}
+      {!setupComplete && (
+        <div className="prism-card overflow-hidden border-indigo-200/80 bg-gradient-to-br from-indigo-50/80 via-white to-white p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">Quick Setup</h2>
+              <p className="text-sm text-slate-600">
+                Complete these two steps to unlock every feature in Prism.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {!apiKey && (
-                <button
-                  type="button"
-                  onClick={openSettings}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-xs hover:bg-indigo-700"
-                >
-                  <KeyRound className="h-3.5 w-3.5" />
-                  Set X-API-Key
-                </button>
-              )}
-              {!user && (
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-white px-3.5 py-2 text-xs font-medium text-indigo-900 hover:bg-indigo-50"
-                >
-                  Sign In (JWT)
-                </Link>
-              )}
-            </div>
+            <Badge variant="purple">
+              {(user ? 1 : 0) + (apiKey ? 1 : 0)} of 2 complete
+            </Badge>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Link
+              to="/login"
+              className={`flex items-center justify-between gap-3 rounded-xl border p-4 transition ${
+                user
+                  ? 'border-emerald-200 bg-emerald-50/50'
+                  : 'border-slate-200 bg-white hover:border-indigo-300 hover:shadow-xs'
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                {user ? (
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                ) : (
+                  <Circle className="mt-0.5 h-5 w-5 shrink-0 text-indigo-400" />
+                )}
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">1. Sign in to your account</p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {user ? `Signed in as ${user.email}` : 'Manage API keys and access controls'}
+                  </p>
+                </div>
+              </div>
+              {!user && <ArrowRight className="h-4 w-4 shrink-0 text-indigo-500" />}
+            </Link>
+
+            <button
+              type="button"
+              onClick={openSettings}
+              className={`flex items-center justify-between gap-3 rounded-xl border p-4 text-left transition ${
+                apiKey
+                  ? 'border-emerald-200 bg-emerald-50/50'
+                  : 'border-slate-200 bg-white hover:border-indigo-300 hover:shadow-xs'
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                {apiKey ? (
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                ) : (
+                  <Circle className="mt-0.5 h-5 w-5 shrink-0 text-indigo-400" />
+                )}
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">2. Connect a Project API Key</p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {apiKey ? 'API key active' : 'Unlocks Traces, Datasets, Eval Runs & Compare'}
+                  </p>
+                </div>
+              </div>
+              {!apiKey && <KeyRound className="h-4 w-4 shrink-0 text-indigo-500" />}
+            </button>
           </div>
         </div>
       )}
@@ -151,185 +185,213 @@ export const OverviewPage: React.FC = () => {
         </Alert>
       )}
 
-      {/* System + Workspace KPI Cards */}
+      {/* KPI Metrics Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Recent Traces (max 25)</span>
-            <Activity className="h-4 w-4 text-indigo-500" />
+        <div className="prism-card p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">Recent Traces</span>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <Activity className="h-4 w-4" />
+            </div>
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
+          <p className="mt-3 font-[var(--font-display)] text-3xl font-bold text-slate-900 tabular-nums">
             {apiKey ? traces.length : '—'}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
-            {apiKey ? `${totalTokens.toLocaleString()} total tokens` : 'Set API key to inspect'}
+          <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+            {apiKey ? `${totalTokens.toLocaleString()} total tokens` : 'Connect API key to inspect'}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Tracked Cost &amp; Latency</span>
-            <Coins className="h-4 w-4 text-emerald-600" />
+        <div className="prism-card p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">Tracked Spend</span>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <Coins className="h-4 w-4" />
+            </div>
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
+          <p className="mt-3 font-mono text-2xl font-bold text-slate-900 tabular-nums">
             {apiKey ? formatCost(totalCost) : '—'}
           </p>
-          <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
-            <Clock className="h-3 w-3" />
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500 tabular-nums">
+            <Clock className="h-3.5 w-3.5 text-slate-400" />
             Avg latency: {apiKey ? formatLatency(avgLatency) : '—'}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Datasets &amp; Configs</span>
-            <Database className="h-4 w-4 text-sky-600" />
+        <div className="prism-card p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">Datasets &amp; Configs</span>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+              <Database className="h-4 w-4" />
+            </div>
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
+          <p className="mt-3 font-[var(--font-display)] text-3xl font-bold text-slate-900 tabular-nums">
             {apiKey ? `${datasets.length} / ${configs.length}` : '—'}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
-            {pricing.length} priced models in catalogue
+          <p className="mt-1.5 text-xs text-slate-500">
+            {pricing.length} priced models available
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Latest Eval Score</span>
-            <Play className="h-4 w-4 text-violet-600" />
+        <div className="prism-card p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">Latest Eval Score</span>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+              <Play className="h-4 w-4" />
+            </div>
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
+          <p className="mt-3 font-[var(--font-display)] text-3xl font-bold text-slate-900 tabular-nums">
             {latestRun ? formatScore(latestRun.aggregate_score) : '—'}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1.5 truncate text-xs text-slate-500">
             {latestRun
-              ? `${latestRun.model} · ${runs.length} run(s)`
+              ? `${latestRun.model} · ${runs.length} total run(s)`
               : apiKey
-                ? 'No eval runs yet'
-                : 'Set API key to view runs'}
+                ? 'Run your first evaluation'
+                : 'Connect API key to view'}
           </p>
         </div>
       </div>
 
-      {/* Quick Navigation Tiles */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          {
-            to: '/traces',
-            title: 'Traces Explorer',
-            desc: 'Filter, paginate, inspect prompts & ingest traces',
-            icon: Activity,
-          },
-          {
-            to: '/datasets',
-            title: 'Golden Datasets',
-            desc: 'Upload versioned JSONL sets with SHA-256 dedup',
-            icon: Database,
-          },
-          {
-            to: '/eval-configs',
-            title: 'Evaluator Configs',
-            desc: 'Combine heuristics & LLM-as-judge rubrics',
-            icon: Sliders,
-          },
-          {
-            to: '/compare',
-            title: 'Compare & Regressions',
-            desc: 'Side-by-side run diff with regression verdict',
-            icon: GitCompare,
-          },
-        ].map((card) => {
-          const Icon = card.icon;
-          return (
-            <Link
-              key={card.to}
-              to={card.to}
-              className="group flex items-start justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-indigo-300 hover:shadow-xs"
-            >
-              <div>
-                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
-                  <Icon className="h-4 w-4 text-indigo-500" />
-                  <span>{card.title}</span>
+      {/* Workflow Shortcuts */}
+      <div>
+        <h2 className="mb-3 text-xs font-semibold tracking-wider text-slate-400 uppercase">
+          Core Workflows
+        </h2>
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              to: '/traces',
+              title: 'Explore Traces',
+              desc: 'Inspect prompts, completions, latency & costs',
+              icon: Activity,
+              color: 'bg-indigo-50 text-indigo-600',
+            },
+            {
+              to: '/datasets',
+              title: 'Manage Datasets',
+              desc: 'Upload versioned JSONL golden test suites',
+              icon: Database,
+              color: 'bg-sky-50 text-sky-600',
+            },
+            {
+              to: '/eval-configs',
+              title: 'Build Graders',
+              desc: 'Combine heuristics & LLM-as-judge rubrics',
+              icon: Sliders,
+              color: 'bg-violet-50 text-violet-600',
+            },
+            {
+              to: '/compare',
+              title: 'Compare Models',
+              desc: 'Detect score, cost & latency regressions',
+              icon: GitCompare,
+              color: 'bg-emerald-50 text-emerald-600',
+            },
+          ].map((card) => {
+            const Icon = card.icon;
+            return (
+              <Link
+                key={card.to}
+                to={card.to}
+                className="prism-card group flex flex-col justify-between p-4.5 transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
+              >
+                <div>
+                  <div className={`mb-3 inline-flex h-9 w-9 items-center justify-center rounded-xl ${card.color}`}>
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-slate-900 group-hover:text-indigo-700">
+                      {card.title}
+                    </h3>
+                    <ArrowRight className="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500" />
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500">{card.desc}</p>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">{card.desc}</p>
-              </div>
-              <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500" />
-            </Link>
-          );
-        })}
+              </Link>
+            );
+          })}
+        </div>
       </div>
 
-      {loading && <Spinner label="Loading workspace overview..." />}
+      {loading && <Spinner label="Loading workspace overview…" />}
 
-      {/* Recent Activity Tables */}
+      {/* Recent Activity Lists */}
       {!loading && apiKey && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Recent Traces */}
-          <div className="rounded-xl border border-slate-200 bg-white shadow-2xs">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-              <h2 className="text-sm font-semibold text-slate-900">Recent Traces</h2>
+          <div className="prism-card overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+              <h2 className="text-sm font-bold text-slate-900">Recent Traces</h2>
               <Link
                 to="/traces"
-                className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
               >
                 View all →
               </Link>
             </div>
             {traces.length === 0 ? (
-              <p className="px-5 py-8 text-center text-xs text-slate-500">
-                No traces ingested yet. Head to Traces to log your first trace.
+              <p className="px-5 py-10 text-center text-sm text-slate-500">
+                No traces logged yet. Head to Traces to ingest one.
               </p>
             ) : (
               <div className="divide-y divide-slate-100">
-                {traces.slice(0, 6).map((t) => (
-                  <div key={t.id} className="flex items-center justify-between px-5 py-3 text-xs">
-                    <div className="min-w-0 pr-3">
+                {traces.slice(0, 5).map((t) => (
+                  <Link
+                    key={t.id}
+                    to="/traces"
+                    className="flex items-center justify-between gap-4 px-5 py-3.5 transition hover:bg-slate-50/90"
+                  >
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <Badge variant="purple">{t.feature}</Badge>
-                        <span className="font-mono font-medium text-slate-800">{t.model}</span>
+                        <span className="truncate font-mono text-xs font-medium text-slate-700">
+                          {t.model}
+                        </span>
                       </div>
-                      <p className="mt-1 truncate text-slate-500">{t.prompt}</p>
+                      <p className="mt-1.5 truncate text-sm text-slate-600">{t.prompt}</p>
                     </div>
-                    <div className="shrink-0 text-right">
-                      <p className="font-mono font-medium text-slate-900">
+                    <div className="shrink-0 text-right tabular-nums">
+                      <p className="font-mono text-sm font-semibold text-slate-900">
                         {formatCost(t.cost_usd)}
                       </p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="mt-0.5 text-xs text-slate-400">
                         {t.total_tokens} tok · {formatLatency(t.latency_ms)}
                       </p>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}
           </div>
 
           {/* Recent Eval Runs */}
-          <div className="rounded-xl border border-slate-200 bg-white shadow-2xs">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-              <h2 className="text-sm font-semibold text-slate-900">Recent Evaluation Runs</h2>
+          <div className="prism-card overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+              <h2 className="text-sm font-bold text-slate-900">Recent Evaluation Runs</h2>
               <Link
                 to="/eval-runs"
-                className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
               >
                 View all →
               </Link>
             </div>
             {runs.length === 0 ? (
-              <p className="px-5 py-8 text-center text-xs text-slate-500">
-                No evaluation runs yet. Create a dataset + eval config and run an evaluation.
+              <p className="px-5 py-10 text-center text-sm text-slate-500">
+                No evaluation runs yet. Run an evaluation to see scores here.
               </p>
             ) : (
               <div className="divide-y divide-slate-100">
-                {runs.slice(0, 6).map((r) => (
+                {runs.slice(0, 5).map((r) => (
                   <Link
                     key={r.id}
                     to={`/eval-runs/${r.id}`}
-                    className="flex items-center justify-between px-5 py-3 text-xs transition hover:bg-slate-50"
+                    className="flex items-center justify-between gap-4 px-5 py-3.5 transition hover:bg-slate-50/90"
                   >
-                    <div className="min-w-0 pr-3">
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <Badge
+                          dot
                           variant={
                             r.status === 'completed'
                               ? 'success'
@@ -340,18 +402,18 @@ export const OverviewPage: React.FC = () => {
                         >
                           {r.status}
                         </Badge>
-                        <span className="font-medium text-slate-900">{r.feature}</span>
-                        <span className="font-mono text-slate-500">{r.model}</span>
+                        <span className="text-sm font-semibold text-slate-900">{r.feature}</span>
                       </div>
-                      <p className="mt-1 text-[11px] text-slate-400">
-                        {r.row_count} rows ({r.error_count} err) · {formatDateTime(r.created_at)}
+                      <p className="mt-1 truncate text-xs text-slate-500">
+                        <span className="font-mono">{r.model}</span> · {r.row_count} rows (
+                        {r.error_count} err) · {formatDateTime(r.created_at)}
                       </p>
                     </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-sm font-bold text-slate-900">
+                    <div className="shrink-0 text-right tabular-nums">
+                      <p className="font-[var(--font-display)] text-base font-bold text-slate-900">
                         {formatScore(r.aggregate_score)}
                       </p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="font-mono text-xs text-slate-400">
                         {formatCost(r.total_cost_usd)}
                       </p>
                     </div>
@@ -363,28 +425,34 @@ export const OverviewPage: React.FC = () => {
         </div>
       )}
 
-      {/* System Health Footer Card */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-xs text-slate-600">
-        <div className="flex flex-wrap items-center gap-4">
-          <span>
-            Liveness (<code>/health</code>):{' '}
-            <strong className={backendHealthy ? 'text-emerald-700' : 'text-rose-600'}>
-              {backendHealthy ? 'OK' : backendHealthy === false ? 'DOWN' : 'Checking'}
+      {/* System Status Bar */}
+      <div className="prism-card flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center gap-5">
+          <span className="inline-flex items-center gap-2">
+            <span
+              className={`h-2 w-2 rounded-full ${backendHealthy ? 'bg-emerald-500' : 'bg-rose-500'}`}
+            />
+            API Liveness:{' '}
+            <strong className="text-slate-900">
+              {backendHealthy ? 'Healthy' : backendHealthy === false ? 'Offline' : 'Checking…'}
             </strong>
           </span>
-          <span>
-            Database Readiness (<code>/health/ready</code>):{' '}
-            <strong className={dbReady ? 'text-emerald-700' : 'text-rose-600'}>
-              {dbReady ? 'READY' : dbReady === false ? 'UNREADY' : 'Checking'}
+          <span className="inline-flex items-center gap-2">
+            <span
+              className={`h-2 w-2 rounded-full ${dbReady ? 'bg-emerald-500' : 'bg-rose-500'}`}
+            />
+            PostgreSQL:{' '}
+            <strong className="text-slate-900">
+              {dbReady ? 'Connected' : dbReady === false ? 'Unavailable' : 'Checking…'}
             </strong>
           </span>
         </div>
         <Link
           to="/pricing"
-          className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:text-indigo-700"
+          className="inline-flex items-center gap-1.5 font-semibold text-indigo-600 hover:text-indigo-700"
         >
           <DollarSign className="h-3.5 w-3.5" />
-          View {pricing.length} Model Prices →
+          Browse {pricing.length} model rates →
         </Link>
       </div>
     </div>
