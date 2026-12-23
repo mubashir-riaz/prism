@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import type { LayoutOutletContext } from '../components/Layout';
-import { Alert, ApiKeyGate, Badge, EmptyState, Spinner } from '../components/ui';
+import { Alert, ApiKeyGate, Badge, EmptyState, PageHeader, Spinner } from '../components/ui';
 import { useWorkspace } from '../context/WorkspaceContext';
 import type { CompareOut, EvalRunOut } from '../types/api';
 import {
@@ -88,34 +88,27 @@ export const ComparePage: React.FC = () => {
 
   if (!apiKey) {
     return (
-      <div className="space-y-4">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Compare Runs</h1>
-          <p className="text-sm text-slate-500">
-            Side-by-side comparison and automated regression detection between two eval runs.
-          </p>
-        </div>
-        <ApiKeyGate title="Configure X-API-Key to compare eval runs" onConfigure={openSettings} />
+      <div className="space-y-6">
+        <PageHeader
+          title="Compare Runs"
+          description="Side-by-side comparison and automated regression detection between two evaluation runs."
+        />
+        <ApiKeyGate title="Connect your API Key to compare Eval Runs" onConfigure={openSettings} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">
-          Compare Runs &amp; Regression Detection
-        </h1>
-        <p className="mt-0.5 text-sm text-slate-500">
-          Compare a baseline run (Run A) against a candidate run (Run B) for score, cost, latency,
-          and error regressions.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Compare Runs"
+        description="Compare a Baseline run (Run A) against a Candidate run (Run B) to catch quality, cost, latency, or error regressions."
+      />
 
-      {/* Selector Bar */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+      {/* Run Pickers */}
+      <div className="prism-card p-5">
         {loadingRuns ? (
-          <Spinner label="Loading runs…" />
+          <Spinner label="Loading evaluation runs…" />
         ) : runs.length < 2 ? (
           <EmptyState
             icon={<GitCompare className="h-5 w-5" />}
@@ -123,15 +116,15 @@ export const ComparePage: React.FC = () => {
             description="Run at least two evaluations from the Eval Runs page (for example, comparing two models or two prompt versions) to inspect diffs and regressions."
           />
         ) : (
-          <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-11">
+          <div className="grid grid-cols-1 items-end gap-3.5 lg:grid-cols-11">
             <div className="lg:col-span-5">
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                 Baseline (Run A)
               </label>
               <select
                 value={runA}
                 onChange={(e) => setRunA(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                className="prism-select text-xs"
               >
                 <option value="">Select baseline run…</option>
                 {runs.map((r) => (
@@ -149,20 +142,20 @@ export const ComparePage: React.FC = () => {
                 type="button"
                 onClick={handleSwap}
                 title="Swap baseline and candidate"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
               >
                 <ArrowLeftRight className="h-4 w-4" />
               </button>
             </div>
 
             <div className="lg:col-span-5">
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                 Candidate (Run B)
               </label>
               <select
                 value={runB}
                 onChange={(e) => setRunB(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                className="prism-select text-xs"
               >
                 <option value="">Select candidate run…</option>
                 {runs.map((r) => (
@@ -182,34 +175,42 @@ export const ComparePage: React.FC = () => {
       {comparing && <Spinner label="Computing comparison & regression verdict…" />}
 
       {result && !comparing && (
-        <div className="space-y-5">
-          {/* Regression Verdict Banner */}
+        <div className="space-y-6">
+          {/* Verdict Banner */}
           <div
-            className={`flex flex-wrap items-start justify-between gap-4 rounded-xl border p-5 ${
+            className={`rounded-2xl border p-6 shadow-xs ${
               result.regression
-                ? 'border-rose-300 bg-rose-50 text-rose-950'
-                : 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                ? 'border-rose-200 bg-gradient-to-r from-rose-50 via-rose-50/70 to-white text-rose-950'
+                : 'border-emerald-200 bg-gradient-to-r from-emerald-50 via-emerald-50/70 to-white text-emerald-950'
             }`}
           >
-            <div className="flex items-start gap-3">
-              {result.regression ? (
-                <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-rose-600" />
-              ) : (
-                <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" />
-              )}
-              <div>
-                <h2 className="text-base font-bold">
-                  {result.regression ? 'Regression Detected' : 'No Regression Detected — Pass'}
+            <div className="flex items-start gap-4">
+              <div
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+                  result.regression
+                    ? 'bg-rose-100 text-rose-600'
+                    : 'bg-emerald-100 text-emerald-600'
+                }`}
+              >
+                {result.regression ? (
+                  <ShieldAlert className="h-6 w-6" />
+                ) : (
+                  <CheckCircle2 className="h-6 w-6" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-lg font-bold">
+                  {result.regression ? 'Regression Detected' : 'Passed — No Regression Detected'}
                 </h2>
-                <p className="mt-0.5 text-xs opacity-90">
+                <p className="mt-1 text-sm opacity-90">
                   {result.regression
-                    ? 'Candidate Run B crossed one or more regression thresholds relative to Baseline Run A.'
-                    : 'Candidate Run B stayed within acceptable score, cost, latency, and error thresholds.'}
+                    ? 'Candidate Run B crossed one or more quality, cost, latency, or error thresholds compared to Baseline Run A.'
+                    : 'Candidate Run B stayed within all configured quality, cost, latency, and error thresholds.'}
                 </p>
                 {result.regression_reasons.length > 0 && (
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  <div className="mt-3 flex flex-wrap gap-2">
                     {result.regression_reasons.map((reason) => (
-                      <Badge key={reason} variant="danger">
+                      <Badge key={reason} dot variant="danger">
                         {reason}
                       </Badge>
                     ))}
@@ -219,12 +220,11 @@ export const ComparePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Warnings */}
           {result.warnings.length > 0 && (
             <Alert type="warning" title="Comparison Caveats">
-              <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                <AlertTriangle className="h-3.5 w-3.5" />
-                <span>Not strictly apples-to-apples:</span>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>Runs differ in configuration:</span>
                 {result.warnings.map((w) => (
                   <Badge key={w} variant="warning">
                     {w}
@@ -234,12 +234,12 @@ export const ComparePage: React.FC = () => {
             </Alert>
           )}
 
-          {/* Top-level Delta Cards */}
+          {/* Metric Delta Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-medium text-slate-500">Aggregate Score Δ</p>
+            <div className="prism-card p-5 tabular-nums">
+              <p className="text-xs font-semibold text-slate-500">Aggregate Score Δ</p>
               <p
-                className={`mt-1.5 font-mono text-xl font-bold ${
+                className={`mt-2 font-mono text-2xl font-bold ${
                   (result.aggregate.delta ?? 0) < 0
                     ? 'text-rose-600'
                     : (result.aggregate.delta ?? 0) > 0
@@ -247,20 +247,20 @@ export const ComparePage: React.FC = () => {
                       : 'text-slate-900'
                 }`}
               >
-                {formatSignedDelta(result.aggregate.delta, 3)}{' '}
-                <span className="text-xs font-medium">
+                {formatSignedDelta(result.aggregate.delta, 3)}
+                <span className="ml-1.5 text-xs font-semibold">
                   ({formatSignedPct(result.aggregate.delta_pct)})
                 </span>
               </p>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1.5 text-xs text-slate-500">
                 {formatScore(result.aggregate.run_a)} → {formatScore(result.aggregate.run_b)}
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-medium text-slate-500">Total Cost Δ</p>
+            <div className="prism-card p-5 tabular-nums">
+              <p className="text-xs font-semibold text-slate-500">Total Cost Δ</p>
               <p
-                className={`mt-1.5 font-mono text-xl font-bold ${
+                className={`mt-2 font-mono text-2xl font-bold ${
                   Number(result.cost.delta ?? 0) > 0
                     ? 'text-rose-600'
                     : Number(result.cost.delta ?? 0) < 0
@@ -272,16 +272,16 @@ export const ComparePage: React.FC = () => {
                   ? `${Number(result.cost.delta) > 0 ? '+' : ''}${formatCost(result.cost.delta)}`
                   : '—'}
               </p>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1.5 text-xs text-slate-500">
                 {formatCost(result.cost.run_a)} → {formatCost(result.cost.run_b)} (
                 {formatSignedPct(result.cost.delta_pct)})
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-medium text-slate-500">Total Latency Δ</p>
+            <div className="prism-card p-5 tabular-nums">
+              <p className="text-xs font-semibold text-slate-500">Total Latency Δ</p>
               <p
-                className={`mt-1.5 font-mono text-xl font-bold ${
+                className={`mt-2 font-mono text-2xl font-bold ${
                   (result.latency.delta ?? 0) > 0
                     ? 'text-rose-600'
                     : (result.latency.delta ?? 0) < 0
@@ -293,16 +293,16 @@ export const ComparePage: React.FC = () => {
                   ? `${result.latency.delta > 0 ? '+' : ''}${result.latency.delta} ms`
                   : '—'}
               </p>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1.5 text-xs text-slate-500">
                 {formatLatency(result.latency.run_a)} → {formatLatency(result.latency.run_b)} (
                 {formatSignedPct(result.latency.delta_pct)})
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-medium text-slate-500">Error Count Δ</p>
+            <div className="prism-card p-5 tabular-nums">
+              <p className="text-xs font-semibold text-slate-500">Error Count Δ</p>
               <p
-                className={`mt-1.5 font-mono text-xl font-bold ${
+                className={`mt-2 font-mono text-2xl font-bold ${
                   result.error_count_delta > 0
                     ? 'text-rose-600'
                     : result.error_count_delta < 0
@@ -314,62 +314,64 @@ export const ComparePage: React.FC = () => {
                   ? `+${result.error_count_delta}`
                   : result.error_count_delta}
               </p>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1.5 text-xs text-slate-500">
                 {result.run_a.error_count} → {result.run_b.error_count} errors
               </p>
             </div>
           </div>
 
           {/* Per-Evaluator Breakdown */}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-            <div className="border-b border-slate-200 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-600">
+          <div className="prism-card overflow-hidden">
+            <div className="border-b border-slate-100 bg-slate-50/70 px-5 py-3.5 text-xs font-bold tracking-wide text-slate-700 uppercase">
               Per-Evaluator Score Breakdown
             </div>
             {result.per_evaluator.length === 0 ? (
-              <p className="px-5 py-6 text-center text-xs text-slate-500">
+              <p className="px-5 py-8 text-center text-sm text-slate-500">
                 No per-evaluator scores recorded for these runs.
               </p>
             ) : (
-              <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-                <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="px-5 py-3">Evaluator</th>
-                    <th className="px-5 py-3 text-right">Baseline (Run A)</th>
-                    <th className="px-5 py-3 text-right">Candidate (Run B)</th>
-                    <th className="px-5 py-3 text-right">Delta</th>
-                    <th className="px-5 py-3 text-right">Delta %</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {result.per_evaluator.map((ev) => (
-                    <tr key={ev.name}>
-                      <td className="px-5 py-3 font-mono font-semibold text-slate-900">
-                        {ev.name}
-                      </td>
-                      <td className="px-5 py-3 text-right font-mono text-slate-700">
-                        {formatScore(ev.run_a)}
-                      </td>
-                      <td className="px-5 py-3 text-right font-mono text-slate-900">
-                        {formatScore(ev.run_b)}
-                      </td>
-                      <td
-                        className={`px-5 py-3 text-right font-mono font-bold ${
-                          (ev.delta ?? 0) < 0
-                            ? 'text-rose-600'
-                            : (ev.delta ?? 0) > 0
-                              ? 'text-emerald-600'
-                              : 'text-slate-600'
-                        }`}
-                      >
-                        {formatSignedDelta(ev.delta, 3)}
-                      </td>
-                      <td className="px-5 py-3 text-right font-mono text-slate-500">
-                        {formatSignedPct(ev.delta_pct)}
-                      </td>
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm">
+                  <thead className="bg-slate-50/80 text-xs font-semibold text-slate-500">
+                    <tr>
+                      <th className="px-5 py-3.5">Evaluator</th>
+                      <th className="px-5 py-3.5 text-right">Baseline (Run A)</th>
+                      <th className="px-5 py-3.5 text-right">Candidate (Run B)</th>
+                      <th className="px-5 py-3.5 text-right">Delta</th>
+                      <th className="px-5 py-3.5 text-right">Change %</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 tabular-nums">
+                    {result.per_evaluator.map((ev) => (
+                      <tr key={ev.name} className="hover:bg-slate-50/70">
+                        <td className="px-5 py-3.5 font-mono text-xs font-semibold text-slate-900">
+                          {ev.name}
+                        </td>
+                        <td className="px-5 py-3.5 text-right font-mono text-xs text-slate-600">
+                          {formatScore(ev.run_a)}
+                        </td>
+                        <td className="px-5 py-3.5 text-right font-mono text-xs font-semibold text-slate-900">
+                          {formatScore(ev.run_b)}
+                        </td>
+                        <td
+                          className={`px-5 py-3.5 text-right font-mono text-xs font-bold ${
+                            (ev.delta ?? 0) < 0
+                              ? 'text-rose-600'
+                              : (ev.delta ?? 0) > 0
+                                ? 'text-emerald-600'
+                                : 'text-slate-600'
+                          }`}
+                        >
+                          {formatSignedDelta(ev.delta, 3)}
+                        </td>
+                        <td className="px-5 py-3.5 text-right font-mono text-xs text-slate-500">
+                          {formatSignedPct(ev.delta_pct)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
 
@@ -379,21 +381,18 @@ export const ComparePage: React.FC = () => {
               { label: 'Baseline (Run A)', run: result.run_a },
               { label: 'Candidate (Run B)', run: result.run_b },
             ].map(({ label, run }) => (
-              <div
-                key={label}
-                className="rounded-xl border border-slate-200 bg-white p-4 text-xs shadow-2xs"
-              >
-                <div className="mb-2 flex items-center justify-between">
+              <div key={label} className="prism-card p-5 text-sm">
+                <div className="mb-3 flex items-center justify-between">
                   <h3 className="font-bold text-slate-900">{label}</h3>
-                  <Badge variant={run.status === 'completed' ? 'success' : 'warning'}>
+                  <Badge dot variant={run.status === 'completed' ? 'success' : 'warning'}>
                     {run.status}
                   </Badge>
                 </div>
-                <dl className="grid grid-cols-2 gap-y-1.5 text-[11px]">
+                <dl className="grid grid-cols-2 gap-y-2 text-xs">
                   <dt className="text-slate-500">Run ID</dt>
                   <dd className="font-mono text-slate-800">{shortId(run.run_id, 14)}</dd>
                   <dt className="text-slate-500">Feature</dt>
-                  <dd className="font-medium text-slate-800">{run.feature}</dd>
+                  <dd className="font-semibold text-slate-800">{run.feature}</dd>
                   <dt className="text-slate-500">Model</dt>
                   <dd className="font-mono text-slate-800">{run.model}</dd>
                   <dt className="text-slate-500">Prompt Version</dt>
