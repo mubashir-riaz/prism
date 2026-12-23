@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { Plus, RefreshCw, Sliders, Trash2 } from 'lucide-react';
+import { Plus, RefreshCw, Sliders, Sparkles, Trash2 } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import type { LayoutOutletContext } from '../components/Layout';
 import {
@@ -10,8 +10,10 @@ import {
   CopyButton,
   EmptyState,
   Modal,
+  PageHeader,
   Spinner,
 } from '../components/ui';
+import { useToast } from '../context/ToastContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import type { EvalConfigOut, EvaluatorSpec } from '../types/api';
 import { formatDateTime } from '../utils/format';
@@ -32,14 +34,15 @@ const DEFAULT_RUBRIC =
   'Score the response from 1 to 5 based on accuracy, completeness, and alignment with the expected answer.';
 
 const EVALUATOR_DESCRIPTIONS: Record<BuiltinEvaluatorName, string> = {
-  exact_match: '1.0 if output matches expected character-for-character, else 0.0.',
-  contains: '1.0 if expected appears as a substring inside output, else 0.0.',
-  length_bounds: '1.0 if len(output) is within [min_len, max_len], else 0.0.',
-  judge: 'LLM-as-a-judge pointwise 1–5 scoring normalized to [0, 1] with persistent cache.',
+  exact_match: 'Awards 1.0 only if the output matches expected character-for-character.',
+  contains: 'Awards 1.0 if expected appears anywhere inside the output.',
+  length_bounds: 'Awards 1.0 when character length is between min_len and max_len.',
+  judge: 'Uses an LLM to grade answers 1–5 (normalized to 0–1) with explanations & DB caching.',
 };
 
 export const EvalConfigsPage: React.FC = () => {
   const { openSettings } = useOutletContext<LayoutOutletContext>();
+  const { toast } = useToast();
   const { apiKey, projectId, syncDiscoveredIds } = useWorkspace();
 
   const [configs, setConfigs] = useState<EvalConfigOut[]>([]);
@@ -53,8 +56,8 @@ export const EvalConfigsPage: React.FC = () => {
   const [drafts, setDrafts] = useState<EvaluatorDraft[]>([
     {
       id: 1,
-      name: 'exact_match',
-      weight: '1.0',
+      name: 'contains',
+      weight: '0.5',
       minLen: '1',
       maxLen: '2000',
       judgeModel: '',
@@ -62,11 +65,11 @@ export const EvalConfigsPage: React.FC = () => {
     },
     {
       id: 2,
-      name: 'contains',
-      weight: '0.5',
+      name: 'judge',
+      weight: '1.0',
       minLen: '1',
       maxLen: '2000',
-      judgeModel: '',
+      judgeModel: 'gemini-4-hydrogen',
       rubric: DEFAULT_RUBRIC,
     },
   ]);
@@ -99,6 +102,31 @@ export const EvalConfigsPage: React.FC = () => {
   useEffect(() => {
     void loadConfigs();
   }, [loadConfigs]);
+
+  const applyPreset = (preset: 'heuristics' | 'judge') => {
+    if (preset === 'heuristics') {
+      setName('strict-heuristics');
+      setDrafts([
+        { id: 1, name: 'exact_match', weight: '1.0', minLen: '1', maxLen: '2000', judgeModel: '', rubric: DEFAULT_RUBRIC },
+        { id: 2, name: 'contains', weight: '0.5', minLen: '1', maxLen: '2000', judgeModel: '', rubric: DEFAULT_RUBRIC },
+        { id: 3, name: 'length_bounds', weight: '0.5', minLen: '1', maxLen: '500', judgeModel: '', rubric: DEFAULT_RUBRIC },
+      ]);
+    } else {
+      setName('ai-judge-gemini');
+      setDrafts([
+        { id: 1, name: 'contains', weight: '0.3', minLen: '1', maxLen: '2000', judgeModel: '', rubric: DEFAULT_RUBRIC },
+        {
+          id: 2,
+          name: 'judge',
+          weight: '0.7',
+          minLen: '1',
+          maxLen: '2000',
+          judgeModel: 'gemini-4-hydrogen',
+          rubric: DEFAULT_RUBRIC,
+        },
+      ]);
+    }
+  };
 
   const buildPayloadEvaluators = (): EvaluatorSpec[] =>
     drafts.map((d) => {
@@ -158,6 +186,7 @@ export const EvalConfigsPage: React.FC = () => {
         evaluators: buildPayloadEvaluators(),
       });
       syncDiscoveredIds({ projectId: created.project_id });
+      toast(`Eval Config "${created.name}" saved`, 'success');
       setName('');
       setCreateOpen(false);
       await loadConfigs();
@@ -170,109 +199,104 @@ export const EvalConfigsPage: React.FC = () => {
 
   if (!apiKey) {
     return (
-      <div className="space-y-4">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Eval Configs</h1>
-          <p className="text-sm text-slate-500">
-            Configure weighted combinations of heuristic and LLM-as-judge evaluators.
-          </p>
-        </div>
-        <ApiKeyGate title="Configure X-API-Key to manage eval configs" onConfigure={openSettings} />
+      <div className="space-y-6">
+        <PageHeader
+          title="Evaluator Configs"
+          description="Define weighted combinations of deterministic heuristics and LLM-as-a-judge rubrics."
+        />
+        <ApiKeyGate title="Connect your API Key to manage Eval Configs" onConfigure={openSettings} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Evaluator Configs</h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            Reusable scoring suites combining <code>exact_match</code>, <code>contains</code>,{' '}
-            <code>length_bounds</code>, and cached <code>judge</code> evaluators.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void loadConfigs()}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setCreateError(null);
-              setConfigProjectId(projectId);
-              setCreateOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700"
-          >
-            <Plus className="h-4 w-4" />
-            New Eval Config
-          </button>
-        </div>
-      </div>
-
-      {error && <Alert type="error">{error}</Alert>}
-
-      {loading ? (
-        <Spinner label="Loading eval configs…" />
-      ) : configs.length === 0 ? (
-        <EmptyState
-          icon={<Sliders className="h-5 w-5" />}
-          title="No eval configs yet"
-          description="Create an eval config (or run `python -m scripts.seed_eval_config`) to define how LLM outputs are scored."
-          action={
+    <div className="space-y-6">
+      <PageHeader
+        title="Evaluator Configs"
+        description="Reusable grading suites combining fast heuristics (exact match, contains, length) with cached LLM-as-a-Judge rubrics."
+        badge={configs.length > 0 ? <Badge variant="default">{configs.length} configs</Badge> : undefined}
+        actions={
+          <>
             <button
               type="button"
-              onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              onClick={() => void loadConfigs()}
+              disabled={loading}
+              className="prism-btn-secondary"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCreateError(null);
+                setConfigProjectId(projectId);
+                setCreateOpen(true);
+              }}
+              className="prism-btn-primary"
             >
               <Plus className="h-4 w-4" />
               New Eval Config
             </button>
+          </>
+        }
+      />
+
+      {error && <Alert type="error">{error}</Alert>}
+
+      {loading ? (
+        <Spinner label="Loading evaluator configs…" />
+      ) : configs.length === 0 ? (
+        <EmptyState
+          icon={<Sliders className="h-5 w-5" />}
+          title="No evaluator configs yet"
+          description="Create a grading suite defining how Prism scores model answers across your datasets."
+          action={
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="prism-btn-primary"
+            >
+              <Plus className="h-4 w-4" />
+              Create Eval Config
+            </button>
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {configs.map((cfg) => (
-            <div
-              key={cfg.id}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900">{cfg.name}</h2>
-                  <p className="mt-0.5 text-[11px] text-slate-400">
-                    Created {formatDateTime(cfg.created_at)}
-                  </p>
-                </div>
-                <CopyButton value={cfg.id} label="ID" />
-              </div>
-
-              <div className="mt-4 space-y-2">
-                {cfg.evaluators.map((ev, i) => (
-                  <div
-                    key={i}
-                    className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <Badge variant={ev.name === 'judge' ? 'purple' : 'info'}>{ev.name}</Badge>
-                      <span className="font-mono text-[11px] text-slate-600">
-                        weight: <strong>{ev.weight}</strong>
-                      </span>
-                    </div>
-                    {ev.params && Object.keys(ev.params).length > 0 && (
-                      <pre className="mt-1.5 overflow-x-auto text-[11px] text-slate-600">
-                        {JSON.stringify(ev.params, null, 2)}
-                      </pre>
-                    )}
+            <div key={cfg.id} className="prism-card flex flex-col justify-between p-5">
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900">{cfg.name}</h2>
+                    <p className="mt-0.5 text-xs text-slate-400">
+                      Created {formatDateTime(cfg.created_at)}
+                    </p>
                   </div>
-                ))}
+                  <CopyButton value={cfg.id} label="ID" />
+                </div>
+
+                <div className="mt-4 space-y-2.5">
+                  {cfg.evaluators.map((ev, i) => (
+                    <div
+                      key={i}
+                      className="rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <Badge variant={ev.name === 'judge' ? 'purple' : 'info'}>{ev.name}</Badge>
+                        <span className="font-mono text-xs text-slate-600">
+                          weight: <strong className="text-slate-900">{ev.weight}</strong>
+                        </span>
+                      </div>
+                      {ev.params && Object.keys(ev.params).length > 0 && (
+                        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-[11px] leading-relaxed text-slate-600">
+                          {JSON.stringify(ev.params, null, 2)}
+                        </pre>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           ))}
@@ -283,27 +307,49 @@ export const EvalConfigsPage: React.FC = () => {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Create Eval Config"
-        subtitle="POST /v1/eval-configs — define weighted evaluators for scoring dataset runs."
+        title="Build Evaluator Config"
+        subtitle="Combine one or more evaluators with custom weights. Start from a preset or customize freely."
         maxWidthClass="max-w-2xl"
       >
-        <form onSubmit={handleCreate} className="space-y-4">
+        <form onSubmit={handleCreate} className="space-y-5">
+          {/* Presets */}
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3">
+            <span className="text-xs font-semibold text-slate-600">Quick Presets:</span>
+            <button
+              type="button"
+              onClick={() => applyPreset('judge')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              AI Judge (Gemini) + Contains
+            </button>
+            <button
+              type="button"
+              onClick={() => applyPreset('heuristics')}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Strict Heuristics ($0 grading)
+            </button>
+          </div>
+
           {createError && <Alert type="error">{createError}</Alert>}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Config Name *</label>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Config Name *
+              </label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="sentiment-with-judge"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                placeholder="e.g. sentiment-with-judge"
+                className="prism-input"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                 Project ID (UUID) *
               </label>
               <input
@@ -311,21 +357,21 @@ export const EvalConfigsPage: React.FC = () => {
                 required
                 value={configProjectId}
                 onChange={(e) => setConfigProjectId(e.target.value)}
-                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs focus:border-indigo-500 focus:outline-none"
+                placeholder="Auto-filled from workspace"
+                className="prism-input font-mono text-xs"
               />
             </div>
           </div>
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+              <h3 className="text-xs font-bold tracking-wide text-slate-500 uppercase">
                 Evaluators ({drafts.length})
               </h3>
               <button
                 type="button"
                 onClick={addEvaluator}
-                className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Evaluator
@@ -335,11 +381,11 @@ export const EvalConfigsPage: React.FC = () => {
             {drafts.map((d) => (
               <div
                 key={d.id}
-                className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+                className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
               >
                 <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex-1 min-w-[160px]">
-                    <label className="block text-[11px] font-medium text-slate-600">
+                  <div className="min-w-[180px] flex-1">
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">
                       Evaluator Type
                     </label>
                     <select
@@ -347,31 +393,31 @@ export const EvalConfigsPage: React.FC = () => {
                       onChange={(e) =>
                         updateDraft(d.id, { name: e.target.value as BuiltinEvaluatorName })
                       }
-                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+                      className="prism-select py-2 text-xs"
                     >
                       <option value="exact_match">exact_match</option>
                       <option value="contains">contains</option>
                       <option value="length_bounds">length_bounds</option>
-                      <option value="judge">judge (LLM-as-judge)</option>
+                      <option value="judge">judge (LLM-as-a-Judge)</option>
                     </select>
                   </div>
                   <div className="w-28">
-                    <label className="block text-[11px] font-medium text-slate-600">Weight</label>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Weight</label>
                     <input
                       type="number"
                       step="0.1"
                       min="0"
                       value={d.weight}
                       onChange={(e) => updateDraft(d.id, { weight: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs focus:border-indigo-500 focus:outline-none"
+                      className="prism-input py-2 font-mono text-xs"
                     />
                   </div>
-                  <div className="pt-4">
+                  <div className="pt-5">
                     <button
                       type="button"
                       onClick={() => removeDraft(d.id)}
                       disabled={drafts.length <= 1}
-                      className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+                      className="rounded-xl p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
                       title="Remove evaluator"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -379,60 +425,61 @@ export const EvalConfigsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <p className="text-[11px] text-slate-500">{EVALUATOR_DESCRIPTIONS[d.name]}</p>
+                <p className="text-xs text-slate-500">{EVALUATOR_DESCRIPTIONS[d.name]}</p>
 
                 {d.name === 'length_bounds' && (
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-600">
-                        min_len
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        Min Characters
                       </label>
                       <input
                         type="number"
                         min={0}
                         value={d.minLen}
                         onChange={(e) => updateDraft(d.id, { minLen: e.target.value })}
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs"
+                        className="prism-input py-2 font-mono text-xs"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-600">
-                        max_len
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        Max Characters
                       </label>
                       <input
                         type="number"
                         min={1}
                         value={d.maxLen}
                         onChange={(e) => updateDraft(d.id, { maxLen: e.target.value })}
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs"
+                        className="prism-input py-2 font-mono text-xs"
                       />
                     </div>
                   </div>
                 )}
 
                 {d.name === 'judge' && (
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-600">
-                        Judge Model (optional — defaults to backend JUDGE_MODEL)
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        Judge Model{' '}
+                        <span className="font-normal text-slate-400">(optional override)</span>
                       </label>
                       <input
                         type="text"
                         value={d.judgeModel}
                         onChange={(e) => updateDraft(d.id, { judgeModel: e.target.value })}
-                        placeholder="e.g. gpt-4o-mini or gemini-3.8-flash"
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs"
+                        placeholder="e.g. gemini-4-hydrogen or gpt-4o-mini"
+                        className="prism-input py-2 font-mono text-xs"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-600">
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
                         Scoring Rubric
                       </label>
                       <textarea
                         rows={2}
                         value={d.rubric}
                         onChange={(e) => updateDraft(d.id, { rubric: e.target.value })}
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                        className="prism-input py-2 text-xs leading-relaxed"
                       />
                     </div>
                   </div>
@@ -442,27 +489,21 @@ export const EvalConfigsPage: React.FC = () => {
           </div>
 
           <div>
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-              Payload Preview
-            </p>
-            <pre className="max-h-32 overflow-auto rounded-lg bg-slate-900 p-3 text-[11px] text-slate-200">
+            <p className="mb-1.5 text-xs font-semibold text-slate-400 uppercase">JSON Preview</p>
+            <pre className="max-h-32 overflow-auto rounded-xl bg-slate-900 p-3.5 text-xs text-slate-200">
               {JSON.stringify(buildPayloadEvaluators(), null, 2)}
             </pre>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700"
+              className="prism-btn-secondary"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={creating}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-            >
+            <button type="submit" disabled={creating} className="prism-btn-primary">
               {creating ? 'Saving…' : 'Save Eval Config'}
             </button>
           </div>
