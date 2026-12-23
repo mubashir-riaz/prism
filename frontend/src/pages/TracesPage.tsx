@@ -7,6 +7,8 @@ import {
   Plus,
   RefreshCw,
   Search,
+  SlidersHorizontal,
+  Wand2,
 } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import type { LayoutOutletContext } from '../components/Layout';
@@ -17,14 +19,17 @@ import {
   CopyButton,
   EmptyState,
   Modal,
+  PageHeader,
   Spinner,
 } from '../components/ui';
+import { useToast } from '../context/ToastContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import type { TraceIn, TraceOut } from '../types/api';
 import { formatCost, formatDateTime, formatLatency, shortId } from '../utils/format';
 
 export const TracesPage: React.FC = () => {
   const { openSettings } = useOutletContext<LayoutOutletContext>();
+  const { toast } = useToast();
   const { apiKey, user, syncDiscoveredIds } = useWorkspace();
 
   const [traces, setTraces] = useState<TraceOut[]>([]);
@@ -34,6 +39,7 @@ export const TracesPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   // Filters
+  const [filtersOpen, setFiltersOpen] = useState(true);
   const [modelFilter, setModelFilter] = useState('');
   const [featureFilter, setFeatureFilter] = useState('');
   const [sinceFilter, setSinceFilter] = useState('');
@@ -49,18 +55,17 @@ export const TracesPage: React.FC = () => {
   const [ingestOpen, setIngestOpen] = useState(false);
   const [ingestSubmitting, setIngestSubmitting] = useState(false);
   const [ingestError, setIngestError] = useState<string | null>(null);
-  const [ingestSuccess, setIngestSuccess] = useState<string | null>(null);
 
   const [formFeature, setFormFeature] = useState('chat');
-  const [formModel, setFormModel] = useState('gpt-4o-mini');
+  const [formModel, setFormModel] = useState('gemini-4-hydrogen');
   const [formPrompt, setFormPrompt] = useState('');
   const [formCompletion, setFormCompletion] = useState('');
-  const [formPromptTokens, setFormPromptTokens] = useState('50');
-  const [formCompletionTokens, setFormCompletionTokens] = useState('80');
-  const [formLatencyMs, setFormLatencyMs] = useState('420');
+  const [formPromptTokens, setFormPromptTokens] = useState('65');
+  const [formCompletionTokens, setFormCompletionTokens] = useState('110');
+  const [formLatencyMs, setFormLatencyMs] = useState('480');
   const [formPromptVersion, setFormPromptVersion] = useState('v1');
   const [formRequestId, setFormRequestId] = useState('');
-  const [formMetadata, setFormMetadata] = useState('{}');
+  const [formMetadata, setFormMetadata] = useState('{"source": "ui-test"}');
 
   const fetchTraces = useCallback(
     async (cursor?: string, append = false) => {
@@ -116,15 +121,28 @@ export const TracesPage: React.FC = () => {
       setSelectedTrace(trace);
     } catch (err) {
       setLookupError(
-        err instanceof ApiError ? err.message : 'Failed to fetch trace by ID (requires JWT login).',
+        err instanceof ApiError ? err.message : 'Trace lookup failed (requires sign-in).',
       );
     }
+  };
+
+  const fillExampleTrace = () => {
+    setFormFeature('support-chat');
+    setFormModel('gemini-4-hydrogen');
+    setFormPrompt('How can I reset my password if I no longer have access to my old email?');
+    setFormCompletion(
+      'To recover your account without access to your old email, please contact our support team with your account ID and recent invoice number so we can verify your identity.',
+    );
+    setFormPromptTokens('42');
+    setFormCompletionTokens('78');
+    setFormLatencyMs('520');
+    setFormPromptVersion('v1');
+    setFormMetadata('{"channel": "web", "priority": "normal"}');
   };
 
   const handleIngest = async (e: React.FormEvent) => {
     e.preventDefault();
     setIngestError(null);
-    setIngestSuccess(null);
 
     let parsedMeta: Record<string, unknown> = {};
     try {
@@ -149,11 +167,12 @@ export const TracesPage: React.FC = () => {
 
     setIngestSubmitting(true);
     try {
-      const created = await api.ingestTrace(payload);
-      setIngestSuccess(`Trace created (ID: ${created.id}). Cost auto-calculated from pricing table.`);
+      await api.ingestTrace(payload);
+      toast('Trace logged & cost auto-calculated', 'success');
       setFormPrompt('');
       setFormCompletion('');
       setFormRequestId('');
+      setIngestOpen(false);
       await fetchTraces(undefined, false);
     } catch (err) {
       setIngestError(err instanceof ApiError ? err.message : 'Failed to ingest trace.');
@@ -164,202 +183,198 @@ export const TracesPage: React.FC = () => {
 
   if (!apiKey) {
     return (
-      <div className="space-y-4">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Traces</h1>
-          <p className="text-sm text-slate-500">
-            Browse, filter, and ingest LLM prompt &amp; completion traces.
-          </p>
-        </div>
-        <ApiKeyGate title="Configure X-API-Key to explore traces" onConfigure={openSettings} />
+      <div className="space-y-6">
+        <PageHeader
+          title="Traces"
+          description="Every prompt, completion, token count, latency, and USD cost logged from your LLM calls."
+        />
+        <ApiKeyGate title="Connect your API Key to view Traces" onConfigure={openSettings} />
       </div>
     );
   }
 
+  const activeFilterCount = [modelFilter, featureFilter, sinceFilter, untilFilter].filter(
+    Boolean,
+  ).length;
+
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Traces</h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            Cursor-paginated LLM inference logs with token usage, latency, and auto-computed cost.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void fetchTraces(undefined, false)}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setIngestError(null);
-              setIngestSuccess(null);
-              setIngestOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700"
-          >
-            <Plus className="h-4 w-4" />
-            Ingest Trace
-          </button>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Traces"
+        description="Inspect prompts, completions, latency, and auto-calculated USD cost across all LLM calls."
+        badge={traces.length > 0 ? <Badge variant="default">{traces.length} loaded</Badge> : undefined}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((v) => !v)}
+              className="prism-btn-secondary"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              Filters
+              {activeFilterCount > 0 && <Badge variant="purple">{activeFilterCount}</Badge>}
+            </button>
+            <button
+              type="button"
+              onClick={() => void fetchTraces(undefined, false)}
+              disabled={loading}
+              className="prism-btn-secondary"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIngestError(null);
+                setIngestOpen(true);
+              }}
+              className="prism-btn-primary"
+            >
+              <Plus className="h-4 w-4" />
+              Log Trace
+            </button>
+          </>
+        }
+      />
 
-      {/* Filters bar */}
-      <form
-        onSubmit={handleApplyFilters}
-        className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:grid-cols-2 lg:grid-cols-6"
-      >
-        <div>
-          <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            Model
-          </label>
-          <input
-            type="text"
-            value={modelFilter}
-            onChange={(e) => setModelFilter(e.target.value)}
-            placeholder="e.g. gpt-4o"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            Feature
-          </label>
-          <input
-            type="text"
-            value={featureFilter}
-            onChange={(e) => setFeatureFilter(e.target.value)}
-            placeholder="e.g. chat"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            Since
-          </label>
-          <input
-            type="datetime-local"
-            value={sinceFilter}
-            onChange={(e) => setSinceFilter(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            Until
-          </label>
-          <input
-            type="datetime-local"
-            value={untilFilter}
-            onChange={(e) => setUntilFilter(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            Page Size
-          </label>
-          <select
-            value={limit}
-            onChange={(e) => setLimit(Number(e.target.value))}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
-          >
-            <option value={10}>10</option>
-            <option value={25}>25</option>
-            <option value={50}>50</option>
-            <option value={100}>100</option>
-          </select>
-        </div>
-        <div className="flex items-end gap-2">
-          <button
-            type="submit"
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
-          >
-            <Filter className="h-3.5 w-3.5" />
-            Apply
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setModelFilter('');
-              setFeatureFilter('');
-              setSinceFilter('');
-              setUntilFilter('');
-            }}
-            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-600 hover:bg-slate-50"
-          >
-            Reset
-          </button>
-        </div>
-      </form>
+      {/* Filters Panel */}
+      {filtersOpen && (
+        <form
+          onSubmit={handleApplyFilters}
+          className="prism-card grid grid-cols-1 gap-3.5 p-4.5 sm:grid-cols-2 lg:grid-cols-6"
+        >
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Model</label>
+            <input
+              type="text"
+              value={modelFilter}
+              onChange={(e) => setModelFilter(e.target.value)}
+              placeholder="e.g. gpt-4o"
+              className="prism-input py-2 text-xs"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Feature</label>
+            <input
+              type="text"
+              value={featureFilter}
+              onChange={(e) => setFeatureFilter(e.target.value)}
+              placeholder="e.g. chat"
+              className="prism-input py-2 text-xs"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Since</label>
+            <input
+              type="datetime-local"
+              value={sinceFilter}
+              onChange={(e) => setSinceFilter(e.target.value)}
+              className="prism-input py-2 text-xs"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Until</label>
+            <input
+              type="datetime-local"
+              value={untilFilter}
+              onChange={(e) => setUntilFilter(e.target.value)}
+              className="prism-input py-2 text-xs"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Page Size</label>
+            <select
+              value={limit}
+              onChange={(e) => setLimit(Number(e.target.value))}
+              className="prism-select py-2 text-xs"
+            >
+              <option value={10}>10 rows</option>
+              <option value={25}>25 rows</option>
+              <option value={50}>50 rows</option>
+              <option value={100}>100 rows</option>
+            </select>
+          </div>
+          <div className="flex items-end gap-2">
+            <button
+              type="submit"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+            >
+              <Filter className="h-3.5 w-3.5" />
+              Apply
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setModelFilter('');
+                setFeatureFilter('');
+                setSinceFilter('');
+                setUntilFilter('');
+              }}
+              className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+            >
+              Reset
+            </button>
+          </div>
+        </form>
+      )}
 
-      {/* Optional direct UUID lookup via GET /v1/traces/{id} (JWT) */}
+      {/* Optional Direct UUID Lookup */}
       {user && (
         <form
           onSubmit={handleLookupById}
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs"
+          className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 text-sm"
         >
-          <Search className="h-3.5 w-3.5 text-slate-400" />
-          <span className="font-medium text-slate-600">Lookup Trace by UUID (JWT):</span>
+          <Search className="h-4 w-4 text-slate-400" />
+          <span className="text-xs font-semibold text-slate-600">Find by Trace ID:</span>
           <input
             type="text"
             value={lookupId}
             onChange={(e) => setLookupId(e.target.value)}
-            placeholder="Paste trace UUID…"
-            className="min-w-[260px] flex-1 rounded-md border border-slate-200 px-2.5 py-1 font-mono text-xs focus:border-indigo-500 focus:outline-none"
+            placeholder="Paste a trace UUID to open it directly…"
+            className="min-w-[240px] flex-1 bg-transparent font-mono text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none"
           />
-          <button
-            type="submit"
-            className="rounded-md border border-slate-300 bg-slate-50 px-3 py-1 font-medium text-slate-700 hover:bg-slate-100"
-          >
+          <button type="submit" className="prism-btn-secondary py-1.5 text-xs">
             Inspect
           </button>
-          {lookupError && <span className="text-rose-600">{lookupError}</span>}
+          {lookupError && <span className="text-xs font-medium text-rose-600">{lookupError}</span>}
         </form>
       )}
 
       {error && <Alert type="error">{error}</Alert>}
 
-      {/* Traces table */}
+      {/* Traces Table */}
       {loading ? (
         <Spinner label="Loading traces…" />
       ) : traces.length === 0 ? (
         <EmptyState
           icon={<Activity className="h-5 w-5" />}
           title="No traces found"
-          description="No traces matched your filters. Click 'Ingest Trace' to log a sample trace or run python -m scripts.seed_data."
+          description="No LLM traces matched your filters. Click 'Log Trace' to test ingestion or send traffic from your app to POST /v1/traces."
           action={
             <button
               type="button"
               onClick={() => setIngestOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              className="prism-btn-primary"
             >
               <Plus className="h-4 w-4" />
-              Ingest Trace
+              Log Sample Trace
             </button>
           }
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+        <div className="prism-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-              <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm">
+              <thead className="bg-slate-50/90 text-xs font-semibold text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Time</th>
-                  <th className="px-4 py-3">Feature</th>
-                  <th className="px-4 py-3">Model</th>
-                  <th className="px-4 py-3">Prompt Preview</th>
-                  <th className="px-4 py-3 text-right">Tokens</th>
-                  <th className="px-4 py-3 text-right">Latency</th>
-                  <th className="px-4 py-3 text-right">Cost</th>
-                  <th className="px-4 py-3" />
+                  <th className="px-5 py-3.5">Time</th>
+                  <th className="px-5 py-3.5">Feature &amp; Model</th>
+                  <th className="px-5 py-3.5">Prompt</th>
+                  <th className="px-5 py-3.5 text-right">Tokens</th>
+                  <th className="px-5 py-3.5 text-right">Latency</th>
+                  <th className="px-5 py-3.5 text-right">Cost</th>
+                  <th className="px-4 py-3.5" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -369,34 +384,38 @@ export const TracesPage: React.FC = () => {
                     onClick={() => setSelectedTrace(t)}
                     className="cursor-pointer transition hover:bg-indigo-50/40"
                   >
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-500">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-xs text-slate-500">
                       {formatDateTime(t.created_at)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <Badge variant="purple">{t.feature}</Badge>
-                      {t.prompt_version && (
-                        <span className="ml-1.5 font-mono text-[10px] text-slate-400">
-                          {t.prompt_version}
-                        </span>
-                      )}
+                    <td className="whitespace-nowrap px-5 py-3.5">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="purple">{t.feature}</Badge>
+                        {t.prompt_version && (
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-500">
+                            {t.prompt_version}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 font-mono text-xs font-medium text-slate-700">{t.model}</p>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-mono font-medium text-slate-800">
-                      {t.model}
+                    <td className="max-w-sm truncate px-5 py-3.5 text-sm text-slate-700">
+                      {t.prompt}
                     </td>
-                    <td className="max-w-xs truncate px-4 py-3 text-slate-600">{t.prompt}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-slate-700">
-                      {t.total_tokens.toLocaleString()}
-                      <span className="ml-1 text-[10px] text-slate-400">
-                        ({t.prompt_tokens}/{t.completion_tokens})
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700 tabular-nums">
+                      <span className="font-semibold text-slate-900">
+                        {t.total_tokens.toLocaleString()}
+                      </span>
+                      <span className="block text-[11px] text-slate-400">
+                        {t.prompt_tokens} in / {t.completion_tokens} out
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-slate-700">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700 tabular-nums">
                       {formatLatency(t.latency_ms)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-mono font-medium text-slate-900">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
                       {formatCost(t.cost_usd)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right text-slate-400">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right text-slate-400">
                       <ChevronRight className="inline h-4 w-4" />
                     </td>
                   </tr>
@@ -406,12 +425,12 @@ export const TracesPage: React.FC = () => {
           </div>
 
           {nextCursor && (
-            <div className="flex justify-center border-t border-slate-100 bg-slate-50/70 py-3">
+            <div className="flex justify-center border-t border-slate-100 bg-slate-50/70 py-3.5">
               <button
                 type="button"
                 disabled={loadingMore}
                 onClick={() => void fetchTraces(nextCursor, true)}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-50"
+                className="prism-btn-secondary py-2 text-xs"
               >
                 {loadingMore ? 'Loading more…' : 'Load Next Page'}
               </button>
@@ -433,85 +452,87 @@ export const TracesPage: React.FC = () => {
         maxWidthClass="max-w-3xl"
       >
         {selectedTrace && (
-          <div className="space-y-4">
+          <div className="space-y-5">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-[11px] font-medium text-slate-500">Total Tokens</p>
-                <p className="mt-0.5 font-mono text-sm font-bold text-slate-900">
-                  {selectedTrace.total_tokens}
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                <p className="text-xs font-medium text-slate-500">Tokens</p>
+                <p className="mt-1 font-mono text-base font-bold text-slate-900 tabular-nums">
+                  {selectedTrace.total_tokens.toLocaleString()}
                 </p>
-                <p className="text-[10px] text-slate-500">
-                  in: {selectedTrace.prompt_tokens} · out: {selectedTrace.completion_tokens}
+                <p className="text-[11px] text-slate-500">
+                  {selectedTrace.prompt_tokens} in · {selectedTrace.completion_tokens} out
                 </p>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-[11px] font-medium text-slate-500">Cost (USD)</p>
-                <p className="mt-0.5 font-mono text-sm font-bold text-slate-900">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                <p className="text-xs font-medium text-slate-500">Cost (USD)</p>
+                <p className="mt-1 font-mono text-base font-bold text-slate-900 tabular-nums">
                   {formatCost(selectedTrace.cost_usd)}
                 </p>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-[11px] font-medium text-slate-500">Latency</p>
-                <p className="mt-0.5 font-mono text-sm font-bold text-slate-900">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                <p className="text-xs font-medium text-slate-500">Latency</p>
+                <p className="mt-1 font-mono text-base font-bold text-slate-900 tabular-nums">
                   {formatLatency(selectedTrace.latency_ms)}
                 </p>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-[11px] font-medium text-slate-500">Prompt Version</p>
-                <p className="mt-0.5 font-mono text-sm font-bold text-slate-900">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                <p className="text-xs font-medium text-slate-500">Prompt Version</p>
+                <p className="mt-1 font-mono text-base font-bold text-slate-900">
                   {selectedTrace.prompt_version || '—'}
                 </p>
               </div>
             </div>
 
             <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Prompt
-                </h3>
-                <CopyButton value={selectedTrace.prompt} label="Copy" />
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-xs font-bold tracking-wide text-slate-500 uppercase">Prompt</h3>
+                <CopyButton value={selectedTrace.prompt} label="Copy prompt" />
               </div>
-              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-800">
+              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-800">
                 {selectedTrace.prompt}
               </pre>
             </div>
 
             <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-xs font-bold tracking-wide text-slate-500 uppercase">
                   Completion
                 </h3>
-                <CopyButton value={selectedTrace.completion} label="Copy" />
+                <CopyButton value={selectedTrace.completion} label="Copy completion" />
               </div>
-              <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-900 p-3.5 text-xs text-slate-100">
+              <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm leading-relaxed text-slate-100">
                 {selectedTrace.completion}
               </pre>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs sm:grid-cols-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-500">Trace ID:</span>
+                <span className="font-medium text-slate-500">Trace ID</span>
                 <div className="flex items-center gap-1.5">
-                  <code className="text-[11px] text-slate-800">{selectedTrace.id}</code>
+                  <code className="text-[11px] text-slate-800">{shortId(selectedTrace.id, 14)}</code>
                   <CopyButton value={selectedTrace.id} />
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-500">Project ID:</span>
+                <span className="font-medium text-slate-500">Project ID</span>
                 <div className="flex items-center gap-1.5">
-                  <code className="text-[11px] text-slate-800">{selectedTrace.project_id}</code>
+                  <code className="text-[11px] text-slate-800">
+                    {shortId(selectedTrace.project_id, 14)}
+                  </code>
                   <CopyButton value={selectedTrace.project_id} />
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-500">Environment ID:</span>
+                <span className="font-medium text-slate-500">Environment ID</span>
                 <div className="flex items-center gap-1.5">
-                  <code className="text-[11px] text-slate-800">{selectedTrace.environment_id}</code>
+                  <code className="text-[11px] text-slate-800">
+                    {shortId(selectedTrace.environment_id, 14)}
+                  </code>
                   <CopyButton value={selectedTrace.environment_id} />
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-500">Request ID:</span>
+                <span className="font-medium text-slate-500">Request ID</span>
                 <code className="text-[11px] text-slate-800">
                   {selectedTrace.request_id || '—'}
                 </code>
@@ -519,10 +540,10 @@ export const TracesPage: React.FC = () => {
             </div>
 
             <div>
-              <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <h3 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
                 Metadata JSON
               </h3>
-              <pre className="max-h-40 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+              <pre className="max-h-40 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
                 {JSON.stringify(selectedTrace.metadata_json, null, 2)}
               </pre>
             </div>
@@ -530,144 +551,158 @@ export const TracesPage: React.FC = () => {
         )}
       </Modal>
 
-      {/* Ingest Trace Modal */}
+      {/* Log / Ingest Trace Modal */}
       <Modal
         open={ingestOpen}
         onClose={() => setIngestOpen(false)}
-        title="Ingest LLM Trace"
-        subtitle="POST /v1/traces — tenant context is derived from your active X-API-Key; cost is auto-computed when omitted."
+        title="Log an LLM Trace"
+        subtitle="Simulate an app logging a call to POST /v1/traces. USD cost is calculated automatically."
         maxWidthClass="max-w-2xl"
       >
         <form onSubmit={handleIngest} className="space-y-4">
-          {ingestError && <Alert type="error">{ingestError}</Alert>}
-          {ingestSuccess && <Alert type="success">{ingestSuccess}</Alert>}
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={fillExampleTrace}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+            >
+              <Wand2 className="h-3.5 w-3.5" />
+              Fill Example Trace
+            </button>
+          </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {ingestError && <Alert type="error">{ingestError}</Alert>}
+
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Feature *</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">Feature *</label>
               <input
                 type="text"
                 required
                 value={formFeature}
                 onChange={(e) => setFormFeature(e.target.value)}
                 placeholder="chat"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+                className="prism-input"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Model *</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">Model *</label>
               <input
                 type="text"
                 required
                 value={formModel}
                 onChange={(e) => setFormModel(e.target.value)}
-                placeholder="gpt-4o-mini"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm focus:border-indigo-500 focus:outline-none"
+                placeholder="gemini-4-hydrogen"
+                className="prism-input font-mono text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Prompt Version</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Prompt Version
+              </label>
               <input
                 type="text"
                 value={formPromptVersion}
                 onChange={(e) => setFormPromptVersion(e.target.value)}
                 placeholder="v1"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm focus:border-indigo-500 focus:outline-none"
+                className="prism-input font-mono text-xs"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Prompt *</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Prompt *</label>
             <textarea
               required
               rows={3}
               value={formPrompt}
               onChange={(e) => setFormPrompt(e.target.value)}
-              placeholder="Summarize the quarterly report in 2 sentences..."
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              placeholder="Enter the prompt sent to your LLM…"
+              className="prism-input"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Completion *</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Completion *</label>
             <textarea
               required
               rows={3}
               value={formCompletion}
               onChange={(e) => setFormCompletion(e.target.value)}
-              placeholder="Revenue grew 18% YoY while operating margins improved..."
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              placeholder="Enter the completion returned by your LLM…"
+              className="prism-input"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Prompt Tokens</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Prompt Tokens
+              </label>
               <input
                 type="number"
                 min={0}
                 value={formPromptTokens}
                 onChange={(e) => setFormPromptTokens(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+                className="prism-input font-mono text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Completion Tokens</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Completion Tokens
+              </label>
               <input
                 type="number"
                 min={0}
                 value={formCompletionTokens}
                 onChange={(e) => setFormCompletionTokens(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+                className="prism-input font-mono text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Latency (ms)</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Latency (ms)
+              </label>
               <input
                 type="number"
                 min={0}
                 value={formLatencyMs}
                 onChange={(e) => setFormLatencyMs(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+                className="prism-input font-mono text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Request ID</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">Request ID</label>
               <input
                 type="text"
                 value={formRequestId}
                 onChange={(e) => setFormRequestId(e.target.value)}
                 placeholder="req_123"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs focus:border-indigo-500 focus:outline-none"
+                className="prism-input font-mono text-xs"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Metadata JSON</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Metadata JSON</label>
             <textarea
               rows={2}
               value={formMetadata}
               onChange={(e) => setFormMetadata(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-xs focus:border-indigo-500 focus:outline-none"
+              className="prism-input font-mono text-xs"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
             <button
               type="button"
               onClick={() => setIngestOpen(false)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="prism-btn-secondary"
             >
-              Close
+              Cancel
             </button>
-            <button
-              type="submit"
-              disabled={ingestSubmitting}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-            >
-              {ingestSubmitting ? 'Ingesting…' : 'Send Trace'}
+            <button type="submit" disabled={ingestSubmitting} className="prism-btn-primary">
+              {ingestSubmitting ? 'Logging…' : 'Send Trace'}
             </button>
           </div>
         </form>
