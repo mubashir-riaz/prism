@@ -1,13 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import {
-  Database,
-  FileText,
-  Layers,
-  Plus,
-  RefreshCw,
-  Upload,
-} from 'lucide-react';
+import { Database, FileText, Layers, Plus, RefreshCw, Upload } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import type { LayoutOutletContext } from '../components/Layout';
 import {
@@ -268,10 +261,10 @@ export const DatasetsPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left Dataset List */}
           <div className="prism-card overflow-hidden lg:col-span-4">
-            <div className="border-b border-slate-100 bg-slate-50/70 px-5 py-3.5 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+            <div className="border-b border-slate-100 bg-slate-50/70 px-5 py-3.5 text-xs font-semibold tracking-wide text-slate-500 uppercase dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400">
               Your Datasets ({datasets.length})
             </div>
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {datasets.map((ds) => {
                 const active = selectedDataset?.id === ds.id;
                 return (
@@ -280,18 +273,22 @@ export const DatasetsPage: React.FC = () => {
                     type="button"
                     onClick={() => setSelectedDataset(ds)}
                     className={`flex w-full items-start justify-between gap-3 px-5 py-4 text-left transition ${
-                      active ? 'bg-indigo-50/70' : 'hover:bg-slate-50'
+                      active
+                        ? 'bg-indigo-50/70 dark:bg-indigo-500/15'
+                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
                     }`}
                   >
                     <div className="min-w-0">
                       <p
                         className={`truncate text-sm font-bold ${
-                          active ? 'text-indigo-800' : 'text-slate-900'
+                          active
+                            ? 'text-indigo-800 dark:text-indigo-300'
+                            : 'text-slate-900 dark:text-slate-100'
                         }`}
                       >
                         {ds.name}
                       </p>
-                      <p className="mt-1 font-mono text-xs text-slate-400">
+                      <p className="mt-1 font-mono text-xs text-slate-400 dark:text-slate-500">
                         {shortId(ds.id, 10)} · {formatDateTime(ds.created_at)}
                       </p>
                     </div>
@@ -306,13 +303,17 @@ export const DatasetsPage: React.FC = () => {
           <div className="space-y-6 lg:col-span-8">
             {selectedDataset && (
               <div className="prism-card overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
                   <div>
                     <div className="flex items-center gap-2">
-                      <Layers className="h-4 w-4 text-indigo-600" />
-                      <h2 className="text-base font-bold text-slate-900">{selectedDataset.name}</h2>
+                      <Layers className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                      <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                        {selectedDataset.name}
+                      </h2>
                     </div>
-                    <p className="mt-0.5 font-mono text-xs text-slate-400">{selectedDataset.id}</p>
+                    <p className="mt-0.5 font-mono text-xs text-slate-400 dark:text-slate-500">
+                      {selectedDataset.id}
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -330,11 +331,11 @@ export const DatasetsPage: React.FC = () => {
                 {loadingVersions ? (
                   <Spinner label="Loading versions…" />
                 ) : versions.length === 0 ? (
-                  <div className="px-5 py-10 text-center text-sm text-slate-500">
+                  <div className="px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
                     No versions uploaded yet. Click <strong>Upload Version</strong> to add v1.
                   </div>
                 ) : (
-                  <div className="divide-y divide-slate-100">
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
                     {versions.map((v) => {
                       const active = selectedVersion?.id === v.id;
                       return (
@@ -344,22 +345,24 @@ export const DatasetsPage: React.FC = () => {
                             void handleSelectVersion(selectedDataset.id, v.version_number)
                           }
                           className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm transition ${
-                            active ? 'bg-indigo-50/50' : 'hover:bg-slate-50'
+                            active
+                              ? 'bg-indigo-50/50 dark:bg-indigo-500/15'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
                           }`}
                         >
                           <div className="flex items-center gap-3">
                             <Badge variant={active ? 'purple' : 'default'}>
                               v{v.version_number}
                             </Badge>
-                            <span className="font-semibold text-slate-800 tabular-nums">
+                            <span className="font-semibold text-slate-800 tabular-nums dark:text-slate-200">
                               {v.row_count} rows
                             </span>
-                            <span className="font-mono text-xs text-slate-400">
+                            <span className="font-mono text-xs text-slate-400 dark:text-slate-500">
                               sha256:{v.content_hash.slice(0, 10)}…
                             </span>
                           </div>
                           <div className="flex items-center gap-2.5">
-                            <span className="text-xs text-slate-400">
+                            <span className="text-xs text-slate-400 dark:text-slate-500">
                               {formatDateTime(v.created_at)}
                             </span>
                             <CopyButton value={v.id} label="Copy ID" />
@@ -378,19 +381,21 @@ export const DatasetsPage: React.FC = () => {
             ) : (
               selectedVersion && (
                 <div className="prism-card overflow-hidden">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-5 py-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900/70">
                     <div className="flex items-center gap-2">
-                      <FileText className="h-4 w-4 text-slate-500" />
-                      <h3 className="text-xs font-bold tracking-wide text-slate-700 uppercase">
-                        Version v{selectedVersion.version_number} Preview ({selectedVersion.rows_preview.length}{' '}
-                        of {selectedVersion.row_count} rows)
+                      <FileText className="h-4 w-4 text-slate-500 dark:text-slate-400" />
+                      <h3 className="text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300">
+                        Version v{selectedVersion.version_number} Preview (
+                        {selectedVersion.rows_preview.length} of {selectedVersion.row_count} rows)
                       </h3>
                     </div>
-                    <code className="text-xs text-slate-400">{shortId(selectedVersion.id, 14)}</code>
+                    <code className="text-xs text-slate-400 dark:text-slate-500">
+                      {shortId(selectedVersion.id, 14)}
+                    </code>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm">
-                      <thead className="bg-slate-50/80 text-xs font-semibold text-slate-500">
+                    <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm dark:divide-slate-800">
+                      <thead className="bg-slate-50/80 text-xs font-semibold text-slate-500 dark:bg-slate-900/80 dark:text-slate-400">
                         <tr>
                           <th className="px-4 py-3">#</th>
                           <th className="px-4 py-3">Input Prompt</th>
@@ -398,19 +403,22 @@ export const DatasetsPage: React.FC = () => {
                           <th className="px-4 py-3">Metadata</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 align-top">
+                      <tbody className="divide-y divide-slate-100 align-top dark:divide-slate-800">
                         {selectedVersion.rows_preview.map((row, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50/60">
-                            <td className="px-4 py-3.5 font-mono text-xs text-slate-400">
+                          <tr
+                            key={idx}
+                            className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40"
+                          >
+                            <td className="px-4 py-3.5 font-mono text-xs text-slate-400 dark:text-slate-500">
                               {idx + 1}
                             </td>
-                            <td className="max-w-md whitespace-pre-wrap px-4 py-3.5 leading-relaxed text-slate-800">
+                            <td className="max-w-md whitespace-pre-wrap px-4 py-3.5 leading-relaxed text-slate-800 dark:text-slate-200">
                               {row.input}
                             </td>
-                            <td className="max-w-xs whitespace-pre-wrap px-4 py-3.5 font-mono text-xs font-medium text-emerald-800">
+                            <td className="max-w-xs whitespace-pre-wrap px-4 py-3.5 font-mono text-xs font-medium text-emerald-800 dark:text-emerald-300">
                               {row.expected}
                             </td>
-                            <td className="px-4 py-3.5 font-mono text-xs text-slate-500">
+                            <td className="px-4 py-3.5 font-mono text-xs text-slate-500 dark:text-slate-400">
                               {row.metadata ? JSON.stringify(row.metadata) : '—'}
                             </td>
                           </tr>
@@ -436,7 +444,7 @@ export const DatasetsPage: React.FC = () => {
         <form onSubmit={handleCreateDataset} className="space-y-4">
           {createError && <Alert type="error">{createError}</Alert>}
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
               Dataset Name *
             </label>
             <input
@@ -449,7 +457,7 @@ export const DatasetsPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
               Project ID (UUID) *
             </label>
             <input
@@ -461,7 +469,7 @@ export const DatasetsPage: React.FC = () => {
               className="prism-input font-mono text-xs"
             />
           </div>
-          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
@@ -487,14 +495,14 @@ export const DatasetsPage: React.FC = () => {
         <form onSubmit={handleUploadVersion} className="space-y-4">
           {uploadError && <Alert type="error">{uploadError}</Alert>}
 
-          <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-medium">
+          <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-medium dark:bg-slate-800">
             <button
               type="button"
               onClick={() => setUploadMode('paste')}
               className={`rounded-lg py-2 transition ${
                 uploadMode === 'paste'
-                  ? 'bg-white font-semibold text-slate-900 shadow-2xs'
-                  : 'text-slate-500'
+                  ? 'bg-white font-semibold text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white'
+                  : 'text-slate-500 dark:text-slate-400'
               }`}
             >
               Paste / Edit JSONL
@@ -504,8 +512,8 @@ export const DatasetsPage: React.FC = () => {
               onClick={() => setUploadMode('file')}
               className={`rounded-lg py-2 transition ${
                 uploadMode === 'file'
-                  ? 'bg-white font-semibold text-slate-900 shadow-2xs'
-                  : 'text-slate-500'
+                  ? 'bg-white font-semibold text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white'
+                  : 'text-slate-500 dark:text-slate-400'
               }`}
             >
               Upload .jsonl File
@@ -513,26 +521,26 @@ export const DatasetsPage: React.FC = () => {
           </div>
 
           {uploadMode === 'file' ? (
-            <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
-              <Upload className="mx-auto h-7 w-7 text-indigo-500" />
-              <p className="mt-2.5 text-sm font-medium text-slate-700">
+            <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 p-8 text-center dark:border-slate-700 dark:bg-slate-900/60">
+              <Upload className="mx-auto h-7 w-7 text-indigo-500 dark:text-indigo-400" />
+              <p className="mt-2.5 text-sm font-medium text-slate-700 dark:text-slate-300">
                 Choose a UTF-8 JSONL file (max 10 MB / 10,000 rows)
               </p>
               <input
                 type="file"
                 accept=".jsonl,.ndjson,.txt,application/json"
                 onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
-                className="mt-4 text-xs text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-indigo-700"
+                className="mt-4 text-xs text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-indigo-700 dark:text-slate-400"
               />
               {uploadFile && (
-                <p className="mt-3 font-mono text-xs font-medium text-indigo-700">
+                <p className="mt-3 font-mono text-xs font-medium text-indigo-700 dark:text-indigo-300">
                   {uploadFile.name} ({uploadFile.size.toLocaleString()} bytes)
                 </p>
               )}
             </div>
           ) : (
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 JSONL Rows (one JSON object per line)
               </label>
               <textarea
@@ -544,7 +552,7 @@ export const DatasetsPage: React.FC = () => {
             </div>
           )}
 
-          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setUploadOpen(false)}

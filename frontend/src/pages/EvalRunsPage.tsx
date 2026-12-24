@@ -33,7 +33,6 @@ export const EvalRunsPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Start Eval Run modal state
   const [startOpen, setStartOpen] = useState(false);
   const [datasets, setDatasets] = useState<DatasetOut[]>([]);
   const [selectedDatasetId, setSelectedDatasetId] = useState('');
@@ -167,7 +166,7 @@ export const EvalRunsPage: React.FC = () => {
                 to={`/compare?run_a=${runs[1].id}&run_b=${runs[0].id}`}
                 className="prism-btn-secondary"
               >
-                <GitCompare className="h-4 w-4 text-indigo-600" />
+                <GitCompare className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
                 Compare Latest Two
               </Link>
             )}
@@ -215,8 +214,8 @@ export const EvalRunsPage: React.FC = () => {
       ) : (
         <div className="prism-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm">
-              <thead className="bg-slate-50/90 text-xs font-semibold text-slate-500">
+            <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm dark:divide-slate-800">
+              <thead className="bg-slate-50/90 text-xs font-semibold text-slate-500 dark:bg-slate-900/80 dark:text-slate-400">
                 <tr>
                   <th className="px-5 py-3.5">Run &amp; Time</th>
                   <th className="px-5 py-3.5">Status</th>
@@ -228,18 +227,18 @@ export const EvalRunsPage: React.FC = () => {
                   <th className="px-4 py-3.5" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 tabular-nums">
+              <tbody className="divide-y divide-slate-100 tabular-nums dark:divide-slate-800">
                 {runs.map((r) => (
                   <tr
                     key={r.id}
                     onClick={() => navigate(`/eval-runs/${r.id}`)}
-                    className="cursor-pointer transition hover:bg-indigo-50/40"
+                    className="cursor-pointer transition hover:bg-indigo-50/40 dark:hover:bg-indigo-500/10"
                   >
                     <td className="whitespace-nowrap px-5 py-3.5">
-                      <p className="font-mono text-xs font-semibold text-slate-900">
+                      <p className="font-mono text-xs font-semibold text-slate-900 dark:text-white">
                         {shortId(r.id, 10)}
                       </p>
-                      <p className="mt-0.5 text-xs text-slate-400">
+                      <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
                         {formatDateTime(r.created_at)}
                       </p>
                     </td>
@@ -259,22 +258,28 @@ export const EvalRunsPage: React.FC = () => {
                     </td>
                     <td className="whitespace-nowrap px-5 py-3.5">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-slate-900">{r.feature}</span>
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">
+                          {r.feature}
+                        </span>
                         {r.prompt_version && <Badge variant="default">{r.prompt_version}</Badge>}
                       </div>
-                      <p className="mt-0.5 font-mono text-xs text-slate-500">{r.model}</p>
+                      <p className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
+                        {r.model}
+                      </p>
                     </td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs">
-                      <span className="font-semibold text-slate-800">{r.row_count}</span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        {r.row_count}
+                      </span>
                       {r.error_count > 0 && (
-                        <span className="ml-1.5 font-semibold text-rose-600">
+                        <span className="ml-1.5 font-semibold text-rose-600 dark:text-rose-400">
                           ({r.error_count} err)
                         </span>
                       )}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-right">
                       <div className="inline-flex items-center gap-2.5">
-                        <div className="h-2 w-20 overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-2 w-20 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                           <div
                             className={`h-full rounded-full ${
                               (r.aggregate_score ?? 0) >= 0.8
@@ -286,15 +291,15 @@ export const EvalRunsPage: React.FC = () => {
                             style={{ width: `${Math.round((r.aggregate_score ?? 0) * 100)}%` }}
                           />
                         </div>
-                        <span className="w-12 font-mono text-xs font-bold text-slate-900">
+                        <span className="w-12 font-mono text-xs font-bold text-slate-900 dark:text-white">
                           {formatScore(r.aggregate_score)}
                         </span>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700 dark:text-slate-300">
                       {formatCost(r.total_cost_usd)}
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700 dark:text-slate-300">
                       {formatLatency(r.total_latency_ms)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-right text-slate-400">
@@ -321,7 +326,9 @@ export const EvalRunsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">Dataset</label>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Dataset
+              </label>
               <select
                 value={selectedDatasetId}
                 onChange={(e) => void handleDatasetChange(e.target.value)}
@@ -336,7 +343,7 @@ export const EvalRunsPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Dataset Version *
               </label>
               <select
@@ -356,7 +363,7 @@ export const EvalRunsPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
               Eval Config *
             </label>
             <select
@@ -376,7 +383,7 @@ export const EvalRunsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Feature Label *
               </label>
               <input
@@ -389,7 +396,9 @@ export const EvalRunsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">Model *</label>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Model *
+              </label>
               <input
                 type="text"
                 required
@@ -409,7 +418,7 @@ export const EvalRunsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Prompt Version
               </label>
               <input
@@ -421,7 +430,7 @@ export const EvalRunsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Max Rows <span className="font-normal text-slate-400">(optional)</span>
               </label>
               <input
@@ -441,7 +450,7 @@ export const EvalRunsPage: React.FC = () => {
             OpenAI automatically using the API keys configured in <code>backend/.env</code>.
           </Alert>
 
-          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
             <button
               type="button"
               disabled={starting}

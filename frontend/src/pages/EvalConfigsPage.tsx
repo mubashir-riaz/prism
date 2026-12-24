@@ -49,7 +49,6 @@ export const EvalConfigsPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Create modal
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState('');
   const [configProjectId, setConfigProjectId] = useState(projectId);
@@ -269,8 +268,10 @@ export const EvalConfigsPage: React.FC = () => {
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-bold text-slate-900">{cfg.name}</h2>
-                    <p className="mt-0.5 text-xs text-slate-400">
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                      {cfg.name}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
                       Created {formatDateTime(cfg.created_at)}
                     </p>
                   </div>
@@ -281,16 +282,17 @@ export const EvalConfigsPage: React.FC = () => {
                   {cfg.evaluators.map((ev, i) => (
                     <div
                       key={i}
-                      className="rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-2.5 text-xs"
+                      className="rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900/70"
                     >
                       <div className="flex items-center justify-between">
                         <Badge variant={ev.name === 'judge' ? 'purple' : 'info'}>{ev.name}</Badge>
-                        <span className="font-mono text-xs text-slate-600">
-                          weight: <strong className="text-slate-900">{ev.weight}</strong>
+                        <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
+                          weight:{' '}
+                          <strong className="text-slate-900 dark:text-white">{ev.weight}</strong>
                         </span>
                       </div>
                       {ev.params && Object.keys(ev.params).length > 0 && (
-                        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-[11px] leading-relaxed text-slate-600">
+                        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
                           {JSON.stringify(ev.params, null, 2)}
                         </pre>
                       )}
@@ -313,12 +315,14 @@ export const EvalConfigsPage: React.FC = () => {
       >
         <form onSubmit={handleCreate} className="space-y-5">
           {/* Presets */}
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3">
-            <span className="text-xs font-semibold text-slate-600">Quick Presets:</span>
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-900/70">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Quick Presets:
+            </span>
             <button
               type="button"
               onClick={() => applyPreset('judge')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
             >
               <Sparkles className="h-3.5 w-3.5" />
               AI Judge (Gemini) + Contains
@@ -326,7 +330,7 @@ export const EvalConfigsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => applyPreset('heuristics')}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               Strict Heuristics ($0 grading)
             </button>
@@ -336,7 +340,7 @@ export const EvalConfigsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Config Name *
               </label>
               <input
@@ -349,7 +353,7 @@ export const EvalConfigsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Project ID (UUID) *
               </label>
               <input
@@ -365,13 +369,13 @@ export const EvalConfigsPage: React.FC = () => {
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold tracking-wide text-slate-500 uppercase">
+              <h3 className="text-xs font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
                 Evaluators ({drafts.length})
               </h3>
               <button
                 type="button"
                 onClick={addEvaluator}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Evaluator
@@ -381,11 +385,11 @@ export const EvalConfigsPage: React.FC = () => {
             {drafts.map((d) => (
               <div
                 key={d.id}
-                className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
+                className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/60"
               >
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="min-w-[180px] flex-1">
-                    <label className="mb-1 block text-xs font-semibold text-slate-600">
+                    <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
                       Evaluator Type
                     </label>
                     <select
@@ -402,7 +406,9 @@ export const EvalConfigsPage: React.FC = () => {
                     </select>
                   </div>
                   <div className="w-28">
-                    <label className="mb-1 block text-xs font-semibold text-slate-600">Weight</label>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                      Weight
+                    </label>
                     <input
                       type="number"
                       step="0.1"
@@ -417,7 +423,7 @@ export const EvalConfigsPage: React.FC = () => {
                       type="button"
                       onClick={() => removeDraft(d.id)}
                       disabled={drafts.length <= 1}
-                      className="rounded-xl p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+                      className="rounded-xl p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
                       title="Remove evaluator"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -425,12 +431,14 @@ export const EvalConfigsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-500">{EVALUATOR_DESCRIPTIONS[d.name]}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {EVALUATOR_DESCRIPTIONS[d.name]}
+                </p>
 
                 {d.name === 'length_bounds' && (
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                      <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
                         Min Characters
                       </label>
                       <input
@@ -442,7 +450,7 @@ export const EvalConfigsPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                      <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
                         Max Characters
                       </label>
                       <input
@@ -459,7 +467,7 @@ export const EvalConfigsPage: React.FC = () => {
                 {d.name === 'judge' && (
                   <div className="space-y-3">
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                      <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
                         Judge Model{' '}
                         <span className="font-normal text-slate-400">(optional override)</span>
                       </label>
@@ -472,7 +480,7 @@ export const EvalConfigsPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                      <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
                         Scoring Rubric
                       </label>
                       <textarea
@@ -490,12 +498,12 @@ export const EvalConfigsPage: React.FC = () => {
 
           <div>
             <p className="mb-1.5 text-xs font-semibold text-slate-400 uppercase">JSON Preview</p>
-            <pre className="max-h-32 overflow-auto rounded-xl bg-slate-900 p-3.5 text-xs text-slate-200">
+            <pre className="max-h-32 overflow-auto rounded-xl border border-slate-800 bg-slate-900 p-3.5 text-xs text-slate-200 dark:bg-slate-950">
               {JSON.stringify(buildPayloadEvaluators(), null, 2)}
             </pre>
           </div>
 
-          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
