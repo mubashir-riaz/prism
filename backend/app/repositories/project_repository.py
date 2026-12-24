@@ -47,3 +47,20 @@ class ProjectRepository(BaseRepository[Project]):
         if is_archived is not None:
             filters["is_archived"] = is_archived
         return await self.list(offset=offset, limit=limit, filters=filters)
+
+    async def list_by_org_with_environments(
+        self,
+        org_id: Any,
+        include_archived: bool = False,
+    ) -> Sequence[Project]:
+        """List projects in an organization with environments eagerly loaded."""
+        stmt = (
+            select(self.model)
+            .options(selectinload(self.model.environments))
+            .where(self.model.organization_id == org_id)
+            .order_by(self.model.created_at.asc())
+        )
+        if not include_archived:
+            stmt = stmt.where(self.model.is_archived.is_(False))
+        result = await self.session.execute(stmt)
+        return result.scalars().all()
