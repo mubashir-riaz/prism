@@ -245,7 +245,9 @@ export const TracesPage: React.FC = () => {
           className="prism-card grid grid-cols-1 gap-3.5 p-4.5 sm:grid-cols-2 lg:grid-cols-6"
         >
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Model</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Model
+            </label>
             <input
               type="text"
               value={modelFilter}
@@ -255,7 +257,9 @@ export const TracesPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Feature</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Feature
+            </label>
             <input
               type="text"
               value={featureFilter}
@@ -265,7 +269,9 @@ export const TracesPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Since</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Since
+            </label>
             <input
               type="datetime-local"
               value={sinceFilter}
@@ -274,7 +280,9 @@ export const TracesPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Until</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Until
+            </label>
             <input
               type="datetime-local"
               value={untilFilter}
@@ -283,7 +291,9 @@ export const TracesPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Page Size</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Page Size
+            </label>
             <select
               value={limit}
               onChange={(e) => setLimit(Number(e.target.value))}
@@ -298,7 +308,7 @@ export const TracesPage: React.FC = () => {
           <div className="flex items-end gap-2">
             <button
               type="submit"
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
             >
               <Filter className="h-3.5 w-3.5" />
               Apply
@@ -311,7 +321,7 @@ export const TracesPage: React.FC = () => {
                 setSinceFilter('');
                 setUntilFilter('');
               }}
-              className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               Reset
             </button>
@@ -323,21 +333,27 @@ export const TracesPage: React.FC = () => {
       {user && (
         <form
           onSubmit={handleLookupById}
-          className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 text-sm"
+          className="prism-card flex flex-wrap items-center gap-2.5 px-4 py-2.5 text-sm"
         >
           <Search className="h-4 w-4 text-slate-400" />
-          <span className="text-xs font-semibold text-slate-600">Find by Trace ID:</span>
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+            Find by Trace ID:
+          </span>
           <input
             type="text"
             value={lookupId}
             onChange={(e) => setLookupId(e.target.value)}
             placeholder="Paste a trace UUID to open it directly…"
-            className="min-w-[240px] flex-1 bg-transparent font-mono text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none"
+            className="min-w-[240px] flex-1 bg-transparent font-mono text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-slate-200 dark:placeholder:text-slate-500"
           />
           <button type="submit" className="prism-btn-secondary py-1.5 text-xs">
             Inspect
           </button>
-          {lookupError && <span className="text-xs font-medium text-rose-600">{lookupError}</span>}
+          {lookupError && (
+            <span className="text-xs font-medium text-rose-600 dark:text-rose-400">
+              {lookupError}
+            </span>
+          )}
         </form>
       )}
 
@@ -365,8 +381,8 @@ export const TracesPage: React.FC = () => {
       ) : (
         <div className="prism-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm">
-              <thead className="bg-slate-50/90 text-xs font-semibold text-slate-500">
+            <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm dark:divide-slate-800">
+              <thead className="bg-slate-50/90 text-xs font-semibold text-slate-500 dark:bg-slate-900/80 dark:text-slate-400">
                 <tr>
                   <th className="px-5 py-3.5">Time</th>
                   <th className="px-5 py-3.5">Feature &amp; Model</th>
@@ -377,42 +393,44 @@ export const TracesPage: React.FC = () => {
                   <th className="px-4 py-3.5" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {traces.map((t) => (
                   <tr
                     key={t.id}
                     onClick={() => setSelectedTrace(t)}
-                    className="cursor-pointer transition hover:bg-indigo-50/40"
+                    className="cursor-pointer transition hover:bg-indigo-50/40 dark:hover:bg-indigo-500/10"
                   >
-                    <td className="whitespace-nowrap px-5 py-3.5 text-xs text-slate-500">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-xs text-slate-500 dark:text-slate-400">
                       {formatDateTime(t.created_at)}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3.5">
                       <div className="flex items-center gap-2">
                         <Badge variant="purple">{t.feature}</Badge>
                         {t.prompt_version && (
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-500">
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                             {t.prompt_version}
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 font-mono text-xs font-medium text-slate-700">{t.model}</p>
+                      <p className="mt-1 font-mono text-xs font-medium text-slate-700 dark:text-slate-300">
+                        {t.model}
+                      </p>
                     </td>
-                    <td className="max-w-sm truncate px-5 py-3.5 text-sm text-slate-700">
+                    <td className="max-w-sm truncate px-5 py-3.5 text-sm text-slate-700 dark:text-slate-300">
                       {t.prompt}
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700 tabular-nums">
-                      <span className="font-semibold text-slate-900">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700 tabular-nums dark:text-slate-300">
+                      <span className="font-semibold text-slate-900 dark:text-white">
                         {t.total_tokens.toLocaleString()}
                       </span>
-                      <span className="block text-[11px] text-slate-400">
+                      <span className="block text-[11px] text-slate-400 dark:text-slate-500">
                         {t.prompt_tokens} in / {t.completion_tokens} out
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700 tabular-nums">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700 tabular-nums dark:text-slate-300">
                       {formatLatency(t.latency_ms)}
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums dark:text-white">
                       {formatCost(t.cost_usd)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-right text-slate-400">
@@ -425,7 +443,7 @@ export const TracesPage: React.FC = () => {
           </div>
 
           {nextCursor && (
-            <div className="flex justify-center border-t border-slate-100 bg-slate-50/70 py-3.5">
+            <div className="flex justify-center border-t border-slate-100 bg-slate-50/70 py-3.5 dark:border-slate-800 dark:bg-slate-900/50">
               <button
                 type="button"
                 disabled={loadingMore}
@@ -454,30 +472,32 @@ export const TracesPage: React.FC = () => {
         {selectedTrace && (
           <div className="space-y-5">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
-                <p className="text-xs font-medium text-slate-500">Tokens</p>
-                <p className="mt-1 font-mono text-base font-bold text-slate-900 tabular-nums">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/70">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tokens</p>
+                <p className="mt-1 font-mono text-base font-bold text-slate-900 tabular-nums dark:text-white">
                   {selectedTrace.total_tokens.toLocaleString()}
                 </p>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   {selectedTrace.prompt_tokens} in · {selectedTrace.completion_tokens} out
                 </p>
               </div>
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
-                <p className="text-xs font-medium text-slate-500">Cost (USD)</p>
-                <p className="mt-1 font-mono text-base font-bold text-slate-900 tabular-nums">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/70">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Cost (USD)</p>
+                <p className="mt-1 font-mono text-base font-bold text-slate-900 tabular-nums dark:text-white">
                   {formatCost(selectedTrace.cost_usd)}
                 </p>
               </div>
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
-                <p className="text-xs font-medium text-slate-500">Latency</p>
-                <p className="mt-1 font-mono text-base font-bold text-slate-900 tabular-nums">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/70">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Latency</p>
+                <p className="mt-1 font-mono text-base font-bold text-slate-900 tabular-nums dark:text-white">
                   {formatLatency(selectedTrace.latency_ms)}
                 </p>
               </div>
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
-                <p className="text-xs font-medium text-slate-500">Prompt Version</p>
-                <p className="mt-1 font-mono text-base font-bold text-slate-900">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/70">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Prompt Version
+                </p>
+                <p className="mt-1 font-mono text-base font-bold text-slate-900 dark:text-white">
                   {selectedTrace.prompt_version || '—'}
                 </p>
               </div>
@@ -485,65 +505,71 @@ export const TracesPage: React.FC = () => {
 
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-xs font-bold tracking-wide text-slate-500 uppercase">Prompt</h3>
+                <h3 className="text-xs font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+                  Prompt
+                </h3>
                 <CopyButton value={selectedTrace.prompt} label="Copy prompt" />
               </div>
-              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-800">
+              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-200">
                 {selectedTrace.prompt}
               </pre>
             </div>
 
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-xs font-bold tracking-wide text-slate-500 uppercase">
+                <h3 className="text-xs font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
                   Completion
                 </h3>
                 <CopyButton value={selectedTrace.completion} label="Copy completion" />
               </div>
-              <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm leading-relaxed text-slate-100">
+              <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm leading-relaxed text-slate-100 dark:border-slate-700 dark:bg-slate-950">
                 {selectedTrace.completion}
               </pre>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-900/70">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-slate-500">Trace ID</span>
+                <span className="font-medium text-slate-500 dark:text-slate-400">Trace ID</span>
                 <div className="flex items-center gap-1.5">
-                  <code className="text-[11px] text-slate-800">{shortId(selectedTrace.id, 14)}</code>
+                  <code className="text-[11px] text-slate-800 dark:text-slate-200">
+                    {shortId(selectedTrace.id, 14)}
+                  </code>
                   <CopyButton value={selectedTrace.id} />
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-slate-500">Project ID</span>
+                <span className="font-medium text-slate-500 dark:text-slate-400">Project ID</span>
                 <div className="flex items-center gap-1.5">
-                  <code className="text-[11px] text-slate-800">
+                  <code className="text-[11px] text-slate-800 dark:text-slate-200">
                     {shortId(selectedTrace.project_id, 14)}
                   </code>
                   <CopyButton value={selectedTrace.project_id} />
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-slate-500">Environment ID</span>
+                <span className="font-medium text-slate-500 dark:text-slate-400">
+                  Environment ID
+                </span>
                 <div className="flex items-center gap-1.5">
-                  <code className="text-[11px] text-slate-800">
+                  <code className="text-[11px] text-slate-800 dark:text-slate-200">
                     {shortId(selectedTrace.environment_id, 14)}
                   </code>
                   <CopyButton value={selectedTrace.environment_id} />
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-slate-500">Request ID</span>
-                <code className="text-[11px] text-slate-800">
+                <span className="font-medium text-slate-500 dark:text-slate-400">Request ID</span>
+                <code className="text-[11px] text-slate-800 dark:text-slate-200">
                   {selectedTrace.request_id || '—'}
                 </code>
               </div>
             </div>
 
             <div>
-              <h3 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
+              <h3 className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
                 Metadata JSON
               </h3>
-              <pre className="max-h-40 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
+              <pre className="max-h-40 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-300">
                 {JSON.stringify(selectedTrace.metadata_json, null, 2)}
               </pre>
             </div>
@@ -564,7 +590,7 @@ export const TracesPage: React.FC = () => {
             <button
               type="button"
               onClick={fillExampleTrace}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
             >
               <Wand2 className="h-3.5 w-3.5" />
               Fill Example Trace
@@ -575,7 +601,9 @@ export const TracesPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Feature *</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Feature *
+              </label>
               <input
                 type="text"
                 required
@@ -586,7 +614,9 @@ export const TracesPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Model *</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Model *
+              </label>
               <input
                 type="text"
                 required
@@ -597,7 +627,7 @@ export const TracesPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Prompt Version
               </label>
               <input
@@ -611,7 +641,9 @@ export const TracesPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Prompt *</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Prompt *
+            </label>
             <textarea
               required
               rows={3}
@@ -623,7 +655,9 @@ export const TracesPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Completion *</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Completion *
+            </label>
             <textarea
               required
               rows={3}
@@ -636,7 +670,7 @@ export const TracesPage: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Prompt Tokens
               </label>
               <input
@@ -648,7 +682,7 @@ export const TracesPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Completion Tokens
               </label>
               <input
@@ -660,7 +694,7 @@ export const TracesPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Latency (ms)
               </label>
               <input
@@ -672,7 +706,9 @@ export const TracesPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Request ID</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Request ID
+              </label>
               <input
                 type="text"
                 value={formRequestId}
@@ -684,7 +720,9 @@ export const TracesPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Metadata JSON</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Metadata JSON
+            </label>
             <textarea
               rows={2}
               value={formMetadata}
@@ -693,7 +731,7 @@ export const TracesPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+          <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setIngestOpen(false)}

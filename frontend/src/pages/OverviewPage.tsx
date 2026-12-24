@@ -112,43 +112,43 @@ export const OverviewPage: React.FC = () => {
         }
       />
 
-      {/* Guided Getting Started Stepper (shown when not fully connected) */}
+      {/* Guided Getting Started Stepper */}
       {!setupComplete && (
-        <div className="prism-card overflow-hidden border-indigo-200/80 bg-gradient-to-br from-indigo-50/80 via-white to-white p-6">
+        <div className="prism-card overflow-hidden border-indigo-200/80 bg-gradient-to-br from-indigo-50/80 via-white to-white p-6 dark:border-indigo-500/30 dark:from-indigo-500/10 dark:via-[#111827] dark:to-[#111827]">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Quick Setup</h2>
-              <p className="text-sm text-slate-600">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">Quick Setup</h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
                 Complete these two steps to unlock every feature in Prism.
               </p>
             </div>
-            <Badge variant="purple">
-              {(user ? 1 : 0) + (apiKey ? 1 : 0)} of 2 complete
-            </Badge>
+            <Badge variant="purple">{(user ? 1 : 0) + (apiKey ? 1 : 0)} of 2 complete</Badge>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Link
               to="/login"
               className={`flex items-center justify-between gap-3 rounded-xl border p-4 transition ${
                 user
-                  ? 'border-emerald-200 bg-emerald-50/50'
-                  : 'border-slate-200 bg-white hover:border-indigo-300 hover:shadow-xs'
+                  ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-500/30 dark:bg-emerald-500/10'
+                  : 'border-slate-200 bg-white hover:border-indigo-300 hover:shadow-xs dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-indigo-500/50'
               }`}
             >
               <div className="flex items-start gap-3">
                 {user ? (
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 ) : (
                   <Circle className="mt-0.5 h-5 w-5 shrink-0 text-indigo-400" />
                 )}
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">1. Sign in to your account</p>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                    1. Sign in to your account
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     {user ? `Signed in as ${user.email}` : 'Manage API keys and access controls'}
                   </p>
                 </div>
               </div>
-              {!user && <ArrowRight className="h-4 w-4 shrink-0 text-indigo-500" />}
+              {!user && <ArrowRight className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />}
             </Link>
 
             <button
@@ -156,24 +156,26 @@ export const OverviewPage: React.FC = () => {
               onClick={openSettings}
               className={`flex items-center justify-between gap-3 rounded-xl border p-4 text-left transition ${
                 apiKey
-                  ? 'border-emerald-200 bg-emerald-50/50'
-                  : 'border-slate-200 bg-white hover:border-indigo-300 hover:shadow-xs'
+                  ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-500/30 dark:bg-emerald-500/10'
+                  : 'border-slate-200 bg-white hover:border-indigo-300 hover:shadow-xs dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-indigo-500/50'
               }`}
             >
               <div className="flex items-start gap-3">
                 {apiKey ? (
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 ) : (
                   <Circle className="mt-0.5 h-5 w-5 shrink-0 text-indigo-400" />
                 )}
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">2. Connect a Project API Key</p>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                    2. Connect a Project API Key
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     {apiKey ? 'API key active' : 'Unlocks Traces, Datasets, Eval Runs & Compare'}
                   </p>
                 </div>
               </div>
-              {!apiKey && <KeyRound className="h-4 w-4 shrink-0 text-indigo-500" />}
+              {!apiKey && <KeyRound className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />}
             </button>
           </div>
         </div>
@@ -189,61 +191,69 @@ export const OverviewPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="prism-card p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Recent Traces</span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Recent Traces
+            </span>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
               <Activity className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-3 font-[var(--font-display)] text-3xl font-bold text-slate-900 tabular-nums">
+          <p className="mt-3 font-[var(--font-display)] text-3xl font-bold text-slate-900 tabular-nums dark:text-white">
             {apiKey ? traces.length : '—'}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+          <p className="mt-1.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
             {apiKey ? `${totalTokens.toLocaleString()} total tokens` : 'Connect API key to inspect'}
           </p>
         </div>
 
         <div className="prism-card p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Tracked Spend</span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Tracked Spend
+            </span>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
               <Coins className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+          <p className="mt-3 font-mono text-2xl font-bold text-slate-900 tabular-nums dark:text-white">
             {apiKey ? formatCost(totalCost) : '—'}
           </p>
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500 tabular-nums">
-            <Clock className="h-3.5 w-3.5 text-slate-400" />
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+            <Clock className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
             Avg latency: {apiKey ? formatLatency(avgLatency) : '—'}
           </p>
         </div>
 
         <div className="prism-card p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Datasets &amp; Configs</span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Datasets &amp; Configs
+            </span>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
               <Database className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-3 font-[var(--font-display)] text-3xl font-bold text-slate-900 tabular-nums">
+          <p className="mt-3 font-[var(--font-display)] text-3xl font-bold text-slate-900 tabular-nums dark:text-white">
             {apiKey ? `${datasets.length} / ${configs.length}` : '—'}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
             {pricing.length} priced models available
           </p>
         </div>
 
         <div className="prism-card p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Latest Eval Score</span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Latest Eval Score
+            </span>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400">
               <Play className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-3 font-[var(--font-display)] text-3xl font-bold text-slate-900 tabular-nums">
+          <p className="mt-3 font-[var(--font-display)] text-3xl font-bold text-slate-900 tabular-nums dark:text-white">
             {latestRun ? formatScore(latestRun.aggregate_score) : '—'}
           </p>
-          <p className="mt-1.5 truncate text-xs text-slate-500">
+          <p className="mt-1.5 truncate text-xs text-slate-500 dark:text-slate-400">
             {latestRun
               ? `${latestRun.model} · ${runs.length} total run(s)`
               : apiKey
@@ -255,7 +265,7 @@ export const OverviewPage: React.FC = () => {
 
       {/* Workflow Shortcuts */}
       <div>
-        <h2 className="mb-3 text-xs font-semibold tracking-wider text-slate-400 uppercase">
+        <h2 className="mb-3 text-xs font-semibold tracking-wider text-slate-400 uppercase dark:text-slate-500">
           Core Workflows
         </h2>
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -265,28 +275,28 @@ export const OverviewPage: React.FC = () => {
               title: 'Explore Traces',
               desc: 'Inspect prompts, completions, latency & costs',
               icon: Activity,
-              color: 'bg-indigo-50 text-indigo-600',
+              color: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
             },
             {
               to: '/datasets',
               title: 'Manage Datasets',
               desc: 'Upload versioned JSONL golden test suites',
               icon: Database,
-              color: 'bg-sky-50 text-sky-600',
+              color: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
             },
             {
               to: '/eval-configs',
               title: 'Build Graders',
               desc: 'Combine heuristics & LLM-as-judge rubrics',
               icon: Sliders,
-              color: 'bg-violet-50 text-violet-600',
+              color: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
             },
             {
               to: '/compare',
               title: 'Compare Models',
               desc: 'Detect score, cost & latency regressions',
               icon: GitCompare,
-              color: 'bg-emerald-50 text-emerald-600',
+              color: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
             },
           ].map((card) => {
             const Icon = card.icon;
@@ -294,19 +304,23 @@ export const OverviewPage: React.FC = () => {
               <Link
                 key={card.to}
                 to={card.to}
-                className="prism-card group flex flex-col justify-between p-4.5 transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
+                className="prism-card group flex flex-col justify-between p-4.5 transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md dark:hover:border-indigo-500/40"
               >
                 <div>
-                  <div className={`mb-3 inline-flex h-9 w-9 items-center justify-center rounded-xl ${card.color}`}>
+                  <div
+                    className={`mb-3 inline-flex h-9 w-9 items-center justify-center rounded-xl ${card.color}`}
+                  >
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-slate-900 group-hover:text-indigo-700">
+                    <h3 className="text-sm font-bold text-slate-900 group-hover:text-indigo-700 dark:text-white dark:group-hover:text-indigo-400">
                       {card.title}
                     </h3>
-                    <ArrowRight className="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500" />
+                    <ArrowRight className="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500 dark:text-slate-600 dark:group-hover:text-indigo-400" />
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">{card.desc}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    {card.desc}
+                  </p>
                 </div>
               </Link>
             );
@@ -321,41 +335,43 @@ export const OverviewPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Recent Traces */}
           <div className="prism-card overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <h2 className="text-sm font-bold text-slate-900">Recent Traces</h2>
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Recent Traces</h2>
               <Link
                 to="/traces"
-                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
               >
                 View all →
               </Link>
             </div>
             {traces.length === 0 ? (
-              <p className="px-5 py-10 text-center text-sm text-slate-500">
+              <p className="px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
                 No traces logged yet. Head to Traces to ingest one.
               </p>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {traces.slice(0, 5).map((t) => (
                   <Link
                     key={t.id}
                     to="/traces"
-                    className="flex items-center justify-between gap-4 px-5 py-3.5 transition hover:bg-slate-50/90"
+                    className="flex items-center justify-between gap-4 px-5 py-3.5 transition hover:bg-slate-50/90 dark:hover:bg-slate-800/50"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <Badge variant="purple">{t.feature}</Badge>
-                        <span className="truncate font-mono text-xs font-medium text-slate-700">
+                        <span className="truncate font-mono text-xs font-medium text-slate-700 dark:text-slate-300">
                           {t.model}
                         </span>
                       </div>
-                      <p className="mt-1.5 truncate text-sm text-slate-600">{t.prompt}</p>
+                      <p className="mt-1.5 truncate text-sm text-slate-600 dark:text-slate-400">
+                        {t.prompt}
+                      </p>
                     </div>
                     <div className="shrink-0 text-right tabular-nums">
-                      <p className="font-mono text-sm font-semibold text-slate-900">
+                      <p className="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
                         {formatCost(t.cost_usd)}
                       </p>
-                      <p className="mt-0.5 text-xs text-slate-400">
+                      <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
                         {t.total_tokens} tok · {formatLatency(t.latency_ms)}
                       </p>
                     </div>
@@ -367,26 +383,28 @@ export const OverviewPage: React.FC = () => {
 
           {/* Recent Eval Runs */}
           <div className="prism-card overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <h2 className="text-sm font-bold text-slate-900">Recent Evaluation Runs</h2>
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                Recent Evaluation Runs
+              </h2>
               <Link
                 to="/eval-runs"
-                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
               >
                 View all →
               </Link>
             </div>
             {runs.length === 0 ? (
-              <p className="px-5 py-10 text-center text-sm text-slate-500">
+              <p className="px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
                 No evaluation runs yet. Run an evaluation to see scores here.
               </p>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {runs.slice(0, 5).map((r) => (
                   <Link
                     key={r.id}
                     to={`/eval-runs/${r.id}`}
-                    className="flex items-center justify-between gap-4 px-5 py-3.5 transition hover:bg-slate-50/90"
+                    className="flex items-center justify-between gap-4 px-5 py-3.5 transition hover:bg-slate-50/90 dark:hover:bg-slate-800/50"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -402,18 +420,20 @@ export const OverviewPage: React.FC = () => {
                         >
                           {r.status}
                         </Badge>
-                        <span className="text-sm font-semibold text-slate-900">{r.feature}</span>
+                        <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                          {r.feature}
+                        </span>
                       </div>
-                      <p className="mt-1 truncate text-xs text-slate-500">
+                      <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
                         <span className="font-mono">{r.model}</span> · {r.row_count} rows (
                         {r.error_count} err) · {formatDateTime(r.created_at)}
                       </p>
                     </div>
                     <div className="shrink-0 text-right tabular-nums">
-                      <p className="font-[var(--font-display)] text-base font-bold text-slate-900">
+                      <p className="font-[var(--font-display)] text-base font-bold text-slate-900 dark:text-white">
                         {formatScore(r.aggregate_score)}
                       </p>
-                      <p className="font-mono text-xs text-slate-400">
+                      <p className="font-mono text-xs text-slate-400 dark:text-slate-500">
                         {formatCost(r.total_cost_usd)}
                       </p>
                     </div>
@@ -426,14 +446,14 @@ export const OverviewPage: React.FC = () => {
       )}
 
       {/* System Status Bar */}
-      <div className="prism-card flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 text-xs text-slate-600">
+      <div className="prism-card flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 text-xs text-slate-600 dark:text-slate-400">
         <div className="flex flex-wrap items-center gap-5">
           <span className="inline-flex items-center gap-2">
             <span
               className={`h-2 w-2 rounded-full ${backendHealthy ? 'bg-emerald-500' : 'bg-rose-500'}`}
             />
             API Liveness:{' '}
-            <strong className="text-slate-900">
+            <strong className="text-slate-900 dark:text-slate-100">
               {backendHealthy ? 'Healthy' : backendHealthy === false ? 'Offline' : 'Checking…'}
             </strong>
           </span>
@@ -442,14 +462,14 @@ export const OverviewPage: React.FC = () => {
               className={`h-2 w-2 rounded-full ${dbReady ? 'bg-emerald-500' : 'bg-rose-500'}`}
             />
             PostgreSQL:{' '}
-            <strong className="text-slate-900">
+            <strong className="text-slate-900 dark:text-slate-100">
               {dbReady ? 'Connected' : dbReady === false ? 'Unavailable' : 'Checking…'}
             </strong>
           </span>
         </div>
         <Link
           to="/pricing"
-          className="inline-flex items-center gap-1.5 font-semibold text-indigo-600 hover:text-indigo-700"
+          className="inline-flex items-center gap-1.5 font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
         >
           <DollarSign className="h-3.5 w-3.5" />
           Browse {pricing.length} model rates →

@@ -73,15 +73,15 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-md py-6">
-      <div className="prism-card overflow-hidden p-7 shadow-md shadow-slate-200/60">
+      <div className="prism-card overflow-hidden p-7 shadow-md shadow-slate-200/60 dark:shadow-black/30">
         <div className="mb-6 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <PrismLogo size={42} className="drop-shadow-xs" />
             <div>
-              <h1 className="text-xl font-bold text-slate-900">
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">
                 {mode === 'login' ? 'Sign in to Prism' : 'Create an account'}
               </h1>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 Access your organization workspace &amp; API keys
               </p>
             </div>
@@ -89,7 +89,7 @@ export const LoginPage: React.FC = () => {
           <button
             type="button"
             onClick={fillDevSeed}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
             title="Auto-fill owner@acme.test / password / acme"
           >
             <Wand2 className="h-3.5 w-3.5" />
@@ -98,7 +98,7 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Mode Switcher */}
-        <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-medium">
+        <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-medium dark:bg-slate-800/90">
           <button
             type="button"
             onClick={() => {
@@ -107,8 +107,8 @@ export const LoginPage: React.FC = () => {
             }}
             className={`flex items-center justify-center gap-2 rounded-lg py-2 transition ${
               mode === 'login'
-                ? 'bg-white font-semibold text-slate-900 shadow-2xs'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'bg-white font-semibold text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white'
+                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
           >
             <LogIn className="h-4 w-4" />
@@ -122,8 +122,8 @@ export const LoginPage: React.FC = () => {
             }}
             className={`flex items-center justify-center gap-2 rounded-lg py-2 transition ${
               mode === 'register'
-                ? 'bg-white font-semibold text-slate-900 shadow-2xs'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'bg-white font-semibold text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white'
+                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
           >
             <UserPlus className="h-4 w-4" />
@@ -153,7 +153,7 @@ export const LoginPage: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
               Email address
             </label>
             <input
@@ -167,7 +167,9 @@ export const LoginPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">Password</label>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Password
+            </label>
             <input
               type="password"
               required
@@ -181,7 +183,7 @@ export const LoginPage: React.FC = () => {
 
           {mode === 'register' && (
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Full name <span className="font-normal text-slate-400">(optional)</span>
               </label>
               <input
@@ -196,7 +198,7 @@ export const LoginPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div className={mode === 'login' ? 'sm:col-span-2' : ''}>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Organization slug{' '}
                 <span className="font-normal text-slate-400">
                   {mode === 'login' ? '(optional)' : '(required)'}
@@ -214,7 +216,9 @@ export const LoginPage: React.FC = () => {
 
             {mode === 'register' && (
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">Role</label>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Role
+                </label>
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value as UserRole)}
@@ -230,9 +234,9 @@ export const LoginPage: React.FC = () => {
           </div>
 
           {mode === 'login' && (
-            <div className="border-t border-slate-100 pt-4">
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                <KeyRound className="h-3.5 w-3.5 text-indigo-500" />
+            <div className="border-t border-slate-100 pt-4 dark:border-slate-800">
+              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <KeyRound className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
                 Project API Key <span className="font-normal text-slate-400">(optional)</span>
               </label>
               <input
