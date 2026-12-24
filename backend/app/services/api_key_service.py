@@ -165,15 +165,18 @@ class APIKeyService:
             if key is None:
                 raise NotFoundError(f"APIKey with id '{id}' not found.")
 
-            now = datetime.now(timezone.utc)
-            revoked = await self.repo.update(key, is_active=False, revoked_at=now)
-
+            # Read org_id BEFORE repo.update() because repo.update() calls
+            # session.refresh(key), which expires relationship attributes like
+            # key.project and would trigger a lazy-load MissingGreenlet error.
             org_id = key.project.organization_id if key.project else None
             if org_id is None:
                 from app.repositories.project_repository import ProjectRepository
                 project = await ProjectRepository(self._session).get_or_none(key.project_id)
                 if project:
                     org_id = project.organization_id
+
+            now = datetime.now(timezone.utc)
+            revoked = await self.repo.update(key, is_active=False, revoked_at=now)
 
             # Emit audit event
             await self.audit_service.record(
