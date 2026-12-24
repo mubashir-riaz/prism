@@ -45,24 +45,24 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             key={item.id}
             className={`pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg backdrop-blur-md transition ${
               item.variant === 'success'
-                ? 'border-emerald-200 bg-white/95 text-slate-800'
+                ? 'border-emerald-200 bg-white/95 text-slate-800 dark:border-emerald-500/30 dark:bg-slate-900/95 dark:text-slate-100'
                 : item.variant === 'error'
-                  ? 'border-rose-200 bg-white/95 text-rose-900'
-                  : 'border-slate-200 bg-white/95 text-slate-800'
+                  ? 'border-rose-200 bg-white/95 text-rose-900 dark:border-rose-500/30 dark:bg-slate-900/95 dark:text-rose-200'
+                  : 'border-slate-200 bg-white/95 text-slate-800 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-100'
             }`}
           >
             {item.variant === 'success' ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
             ) : item.variant === 'error' ? (
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
             ) : (
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
             )}
             <p className="flex-1 leading-snug font-medium">{item.message}</p>
             <button
               type="button"
               onClick={() => dismiss(item.id)}
-              className="rounded-md p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              className="rounded-md p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               aria-label="Dismiss notification"
             >
               <X className="h-4 w-4" />
