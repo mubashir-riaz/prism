@@ -1,9 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api, STORAGE_KEYS } from '../api/client';
-import type { LoginRequest, RegisterRequest, UserRead } from '../types/api';
+import type { LoginRequest, ProjectRead, RegisterRequest, UserRead } from '../types/api';
 
 interface WorkspaceContextValue {
   user: UserRead | null;
+  projects: ProjectRead[];
   jwtToken: string | null;
   apiKey: string;
   projectId: string;
@@ -19,6 +20,7 @@ interface WorkspaceContextValue {
   setEnvironmentId: (id: string) => void;
   syncDiscoveredIds: (ids: { projectId?: string | null; environmentId?: string | null }) => void;
   refreshHealth: () => Promise<void>;
+  refreshProjects: () => Promise<void>;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | undefined>(undefined);
@@ -28,6 +30,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     localStorage.getItem(STORAGE_KEYS.JWT),
   );
   const [user, setUser] = useState<UserRead | null>(null);
+  const [projects, setProjects] = useState<ProjectRead[]>([]);
   const [loadingUser, setLoadingUser] = useState<boolean>(!!localStorage.getItem(STORAGE_KEYS.JWT));
 
   const [apiKey, setApiKeyState] = useState<string>(
@@ -59,6 +62,37 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, []);
 
+  const refreshProjects = useCallback(async () => {
+    if (!localStorage.getItem(STORAGE_KEYS.JWT)) {
+      setProjects([]);
+      return;
+    }
+    try {
+      const list = await api.listProjects();
+      setProjects(list);
+      if (list.length > 0) {
+        const storedProjectId = localStorage.getItem(STORAGE_KEYS.PROJECT_ID) || '';
+        const matchedProject = list.find((p) => p.id === storedProjectId) ?? list[0];
+        if (matchedProject.id !== storedProjectId) {
+          localStorage.setItem(STORAGE_KEYS.PROJECT_ID, matchedProject.id);
+          setProjectIdState(matchedProject.id);
+        }
+
+        const storedEnvId = localStorage.getItem(STORAGE_KEYS.ENV_ID) || '';
+        const matchedEnv =
+          matchedProject.environments.find((e) => e.id === storedEnvId) ??
+          matchedProject.environments.find((e) => e.is_default) ??
+          matchedProject.environments[0];
+        if (matchedEnv && matchedEnv.id !== storedEnvId) {
+          localStorage.setItem(STORAGE_KEYS.ENV_ID, matchedEnv.id);
+          setEnvironmentIdState(matchedEnv.id);
+        }
+      }
+    } catch {
+      // Keep existing state if projects fetch fails transiently
+    }
+  }, []);
+
   useEffect(() => {
     void refreshHealth();
   }, [refreshHealth]);
@@ -67,6 +101,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     let active = true;
     if (!jwtToken) {
       setUser(null);
+      setProjects([]);
       setLoadingUser(false);
       return;
     }
@@ -75,13 +110,17 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     api
       .getMe()
       .then((me) => {
-        if (active) setUser(me);
+        if (active) {
+          setUser(me);
+          void refreshProjects();
+        }
       })
       .catch(() => {
         if (active) {
           localStorage.removeItem(STORAGE_KEYS.JWT);
           setJwtToken(null);
           setUser(null);
+          setProjects([]);
         }
       })
       .finally(() => {
@@ -91,16 +130,20 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return () => {
       active = false;
     };
-  }, [jwtToken]);
+  }, [jwtToken, refreshProjects]);
 
-  const login = useCallback(async (payload: LoginRequest) => {
-    const tokenRes = await api.login(payload);
-    localStorage.setItem(STORAGE_KEYS.JWT, tokenRes.access_token);
-    setJwtToken(tokenRes.access_token);
-    const me = await api.getMe();
-    setUser(me);
-    return me;
-  }, []);
+  const login = useCallback(
+    async (payload: LoginRequest) => {
+      const tokenRes = await api.login(payload);
+      localStorage.setItem(STORAGE_KEYS.JWT, tokenRes.access_token);
+      setJwtToken(tokenRes.access_token);
+      const me = await api.getMe();
+      setUser(me);
+      await refreshProjects();
+      return me;
+    },
+    [refreshProjects],
+  );
 
   const register = useCallback(async (payload: RegisterRequest) => {
     return api.register(payload);
@@ -110,6 +153,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     localStorage.removeItem(STORAGE_KEYS.JWT);
     setJwtToken(null);
     setUser(null);
+    setProjects([]);
   }, []);
 
   const setApiKey = useCallback((key: string) => {
@@ -160,6 +204,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     <WorkspaceContext.Provider
       value={{
         user,
+        projects,
         jwtToken,
         apiKey,
         projectId,
@@ -175,6 +220,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setEnvironmentId,
         syncDiscoveredIds,
         refreshHealth,
+        refreshProjects,
       }}
     >
       {children}

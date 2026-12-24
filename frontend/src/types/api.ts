@@ -64,6 +64,33 @@ export interface APIKeyCreateResponse extends APIKeyRead {
   plaintext_key: string;
 }
 
+export interface EnvironmentRead {
+  id: string;
+  project_id: string;
+  name: string;
+  is_default: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProjectCreateIn {
+  name: string;
+  slug?: string | null;
+  description?: string | null;
+}
+
+export interface ProjectRead {
+  id: string;
+  organization_id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  is_archived: boolean;
+  created_at: string;
+  updated_at: string;
+  environments: EnvironmentRead[];
+}
+
 export interface ModelPricingOut {
   provider: string;
   model: string;

@@ -16,6 +16,8 @@ import type {
   HealthResponse,
   LoginRequest,
   ModelPricingOut,
+  ProjectCreateIn,
+  ProjectRead,
   ReadinessResponse,
   RegisterRequest,
   TokenResponse,
@@ -175,6 +177,11 @@ export const api = {
 
   // Pricing (public)
   listPricing: () => request<ModelPricingOut[]>('/v1/pricing'),
+
+  // Projects (JWT)
+  listProjects: () => request<ProjectRead[]>('/v1/projects', { auth: 'jwt' }),
+  createProject: (payload: ProjectCreateIn) =>
+    request<ProjectRead>('/v1/projects', { method: 'POST', auth: 'jwt', body: payload }),
 
   // API Keys (JWT, OWNER/ADMIN)
   listKeys: (params: { project_id: string; is_active?: boolean | null; offset?: number; limit?: number }) =>
