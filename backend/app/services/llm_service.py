@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.integrations.llm.base import LLMResponse
-from app.integrations.llm.factory import get_provider
+from app.integrations.llm.factory import get_provider, infer_provider_name
 from app.schemas.trace import TraceIn
 from app.services.trace_service import TraceService
 
@@ -35,16 +35,7 @@ class _SyntheticAPIKey:
         self.id = api_key_id
 
 
-def _infer_provider_name(model: str | None) -> str | None:
-    """Infer provider name from model prefix when caller does not pass provider_name."""
-    if not model:
-        return None
-    lower = model.lower()
-    if lower.startswith("gemini"):
-        return "gemini"
-    if lower.startswith(("gpt-", "o1", "o3", "o4")):
-        return "openai"
-    return None
+_infer_provider_name = infer_provider_name
 
 
 async def run_and_log(
