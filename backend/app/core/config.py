@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str | None = None
     GEMINI_DEFAULT_MODEL: str = "gemini-3.8-flash"
 
+    # Groq (OpenAI-compatible endpoint)
+    GROQ_API_KEY: str | None = None
+    GROQ_DEFAULT_MODEL: str = "openai/gpt-oss-120b"
+    GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
+
     # Evaluation pipeline
     EVAL_CONCURRENCY: int = 5
     EVAL_PER_ROW_TIMEOUT_SEC: int = 60
