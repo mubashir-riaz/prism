@@ -249,7 +249,9 @@ export const PricingPage: React.FC = () => {
                             ? 'success'
                             : r.provider === 'google'
                               ? 'info'
-                              : 'purple'
+                              : r.provider === 'groq'
+                                ? 'warning'
+                                : 'purple'
                         }
                       >
                         {r.provider}

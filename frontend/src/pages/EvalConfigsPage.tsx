@@ -475,7 +475,7 @@ export const EvalConfigsPage: React.FC = () => {
                         type="text"
                         value={d.judgeModel}
                         onChange={(e) => updateDraft(d.id, { judgeModel: e.target.value })}
-                        placeholder="e.g. gemini-4-hydrogen or gpt-4o-mini"
+                        placeholder="e.g. gemini-4-hydrogen, openai/gpt-oss-120b, or qwen/qwen3.8-27b"
                         className="prism-input py-2 font-mono text-xs"
                       />
                     </div>

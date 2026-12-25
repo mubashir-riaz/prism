@@ -446,8 +446,9 @@ export const EvalRunsPage: React.FC = () => {
           </div>
 
           <Alert type="info">
-            Prism routes <code>gemini*</code> models to Gemini and <code>gpt-*</code> models to
-            OpenAI automatically using the API keys configured in <code>backend/.env</code>.
+            Prism routes <code>gemini*</code> to Gemini, <code>openai/gpt-oss*</code> /{' '}
+            <code>qwen*</code> / <code>llama*</code> to Groq, and <code>gpt-*</code> to OpenAI
+            automatically using keys in <code>backend/.env</code>.
           </Alert>
 
           <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
