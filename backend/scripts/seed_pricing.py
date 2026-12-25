@@ -60,6 +60,10 @@ _PRICING_ROWS: list[tuple[str, str, str, str]] = [
     ("google",     "gemini-3.8-flash",       "0.0015",    "0.0075"),
     ("google",     "gemini-3.5-flash-lite",  "0.0003",    "0.0025"),
     ("google",     "gemini-4-hydrogen",      "0.0015",    "0.0075"),
+    ("groq",       "openai/gpt-oss-120b",    "0.00015",   "0.00060"),
+    ("groq",       "openai/gpt-oss-20b",     "0.000075",  "0.00030"),
+    ("groq",       "qwen/qwen3.8-27b",       "0.00029",   "0.00059"),
+    ("groq",       "llama-3.3-70b-versatile","0.00059",   "0.00079"),
 ]
 
 

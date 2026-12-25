@@ -41,10 +41,17 @@ class JudgeEvaluator(Evaluator):
     def _get_provider(self) -> LLMProvider:
         """Lazily import and instantiate the LLM provider for ``self.model``."""
         if self._provider is None:
-            if self.model.startswith("gemini"):
+            from app.integrations.llm.factory import infer_provider_name
+
+            provider_name = infer_provider_name(self.model)
+            if provider_name == "gemini":
                 from app.integrations.llm.gemini_provider import GeminiProvider
 
                 self._provider = GeminiProvider()
+            elif provider_name == "groq":
+                from app.integrations.llm.groq_provider import GroqProvider
+
+                self._provider = GroqProvider()
             else:
                 from app.integrations.llm.openai_provider import OpenAIProvider
 
